@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocSlot | Specialized Care Synchronized</title>
+    <meta name="description" content="DocSlot - Redefining healthcare access. Seamlessly schedule top specialists and track your queue in real-time.">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- AOS Library CSS -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+</head>
+<body>
+<script src="/theme.js"></script>
+
+    <div class="bg-decoration side-text-left">PATIENT</div>
+    <div class="bg-decoration side-text-right">CENTRIC</div>
+    <div class="morph-shape shape-1"></div>
+    <div class="morph-shape shape-2"></div>
+
+    <header class="navbar">
+        <div class="logo-brand">
+            <div class="logo-diamond">
+                <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+            </div>
+            <span class="logo-text">DocSlot</span>
+        </div>
+        
+        <nav class="nav-links">
+            
+            <a href="myappointment.html" class="auth-required patient-only" style="display: none;">Dashboard</a>
+            <a href="appointment.html" class="auth-required patient-only" style="display: none;">Schedule</a>
+            <a href="medicalvault.html" class="auth-required patient-only" style="display: none;">Records</a>
+            <a href="doctor-dashboard.html" class="auth-required doctor-only" style="display: none;">Doctor Dashboard</a>
+        </nav>
+
+        <div class="nav-auth">
+            <span class="nav-icon">&#128276;</span>
+            <span class="nav-icon" id="defaultUserIcon">&#128100;</span>
+
+            <div class="profile-dropdown-wrapper" id="profileDropdownWrapper" style="display: none; position: relative; margin-left: 10px;">
+                <div id="userAvatarContainer" style="cursor: pointer; border-radius: 50%; overflow: hidden; width: 38px; height: 38px; background-color: #34A853; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"></div>
+                
+                <div class="profile-dropdown-menu" id="profileMenu">
+                    <ul>
+                        <li><a href="profile.html">&#128100; My Profile</a></li>
+                        <li><a href="medicalvault.html">&#127973; Medical Vault</a></li>
+                        <li><a href="#" id="logoutBtn">&#128682; Log Out</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <a href="sign-in_sign-up.html" id="signinLink">
+                <button class="btn-signin-premium">Sign In</button>
+            </a>
+        </div>
+    </header>
+
+    <main class="hero">
+        <div class="hero-container">
+            <div class="hero-content">
+                <div class="badge-group" data-aos="fade-down">
+                    <span class="badge">&#128737;&#65039; 50,000+ TRUSTED PATIENTS</span>
+                    <span class="badge status">&#127381; NEW PLATFORM &bull; LOW WAIT</span>
+                </div>
+                <h1 data-aos="fade-up" data-aos-delay="100">Your Care.<br> Your Time.<br> <span class="highlight">Fully Synchronized.</span></h1>
+                <p data-aos="fade-up" data-aos-delay="200">Redefining healthcare access. Seamlessly schedule top specialists and track your queue in real-time with a platform built for your peace of mind.</p>
+                <div class="cta-row" data-aos="fade-up" data-aos-delay="300">
+                    <button class="btn btn-primary" onclick="window.location.href='appointment.html'">Book Now &#128197;</button>
+                    <button class="btn btn-secondary" onclick="window.location.href='myappointment.html'">Explore Queue &#128101;</button>
+                </div>
+            </div>
+
+            <div class="hero-visual" data-aos="fade-left" data-aos-delay="400">
+    <div class="doctor-card-main">
+        <img src="sign2.jpg" alt="Medical Neon Visual" class="full-card-img">
+    </div>
+
+</div>
+        </div>
+    </main>
+
+    <section class="bento-dashboard">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <span class="label-caps">DASHBOARD</span>
+                <h2>Smarter Care at <span class="teal-gradient">Your Fingertips.</span></h2>
+            </div>
+
+            <div class="bento-grid">
+                <!-- Large Feature: Precision Scheduling -->
+                <div class="bento-item bento-large" data-aos="fade-up">
+                    <div class="bento-icon">&#128197;</div>
+                    <div class="bento-content">
+                        <h3>Precision Scheduling</h3>
+                        <p>Secure specialist care in seconds. Access instant availability that fits your life perfectly with our AI-driven slot allocation.</p>
+                    </div>
+                </div>
+
+                <!-- Tall Feature: Queue Intelligence -->
+                <div class="bento-item bento-tall" data-aos="fade-up" data-aos-delay="100">
+                    <div class="bento-icon teal-bg" style="background: var(--teal-primary); color: white;">&#128200;</div>
+                    <div class="bento-content">
+                        <h3>Queue Intelligence</h3>
+                        <p>Real-time queue tracking keeps you informed. Arrive exactly when needed.</p>
+                        <div class="bento-stat" data-target="8">08m</div>
+                        <div class="bento-stat-label">Avg. Saved Wait Time</div>
+                    </div>
+                </div>
+
+                <!-- Wide Feature: Centralized Records -->
+                <div class="bento-item bento-wide" data-aos="fade-up" data-aos-delay="200">
+                    <div class="bento-icon">&#128194;</div>
+                    <div class="bento-content">
+                        <h3>Centralized Records</h3>
+                        <p>A unified medical history accessible from any device, anytime.</p>
+                    </div>
+                </div>
+
+                <!-- Stat 1: Consultations -->
+                <div class="bento-item bento-standard" data-aos="fade-up" data-aos-delay="300">
+                    <div class="bento-stat" data-target="12000">12k+</div>
+                    <div class="bento-stat-label">Consultations</div>
+                </div>
+
+                <!-- Stat 2: Satisfaction -->
+                <div class="bento-item bento-standard" data-aos="fade-up" data-aos-delay="400" style="background: var(--teal-primary); color: white;">
+                    <div class="bento-stat" data-target="4.9" style="color: white;">4.9/5</div>
+                    <div class="bento-stat-label" style="color: rgba(255,255,255,0.7);">Satisfaction</div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="journey-section">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <span class="label-caps">THE PROCESS</span>
+                <h2>Your Care <span class="teal-gradient">Journey.</span></h2>
+            </div>
+
+            <div class="journey-layout">
+                <div class="journey-steps">
+                    <div class="journey-card active" data-step="1">
+                        <div class="step-num">01</div>
+                        <div class="step-content">
+                            <h3>Find Specialist</h3>
+                            <p>Search by specialty or symptom to find your match.</p>
+                        </div>
+                    </div>
+                    <div class="journey-card" data-step="2">
+                        <div class="step-num">02</div>
+                        <div class="step-content">
+                            <h3>Secure Your Slot</h3>
+                            <p>Instant booking with real-time confirmation.</p>
+                        </div>
+                    </div>
+                    <div class="journey-card" data-step="3">
+                        <div class="step-num">03</div>
+                        <div class="step-content">
+                            <h3>Track in Real-time</h3>
+                            <p>Monitor the queue live from your dashboard.</p>
+                        </div>
+                    </div>
+                    <div class="journey-card" data-step="4">
+                        <div class="step-num">04</div>
+                        <div class="step-content">
+                            <h3>High-End Consultation</h3>
+                            <p>Arrive on time and receive premium care.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="journey-preview">
+                    <div class="preview-content active" id="step-1-preview">
+                        <div class="bento-icon" style="margin: 0 auto 20px;">&#128269;</div>
+                        <h3>Smart Discovery</h3>
+                        <p>Our intelligent search finds the best doctor for your specific needs using real-time availability and patient ratings.</p>
+                    </div>
+                    <div class="preview-content" id="step-2-preview">
+                        <div class="bento-icon" style="margin: 0 auto 20px;">&#128197;</div>
+                        <h3>One-Tap Booking</h3>
+                        <p>Skip the forms. Book your appointment in seconds with our streamlined scheduling interface.</p>
+                    </div>
+                    <div class="preview-content" id="step-3-preview">
+                        <div class="bento-icon" style="margin: 0 auto 20px;">&#128200;</div>
+                        <h3>Live Sync</h3>
+                        <p>Watch your token number move in real-time. No more guessing when to arrive at the clinic.</p>
+                    </div>
+                    <div class="preview-content" id="step-4-preview">
+                        <div class="bento-icon" style="margin: 0 auto 20px;">&#127973;</div>
+                        <h3>Premium Care</h3>
+                        <p>Direct access to top-rated specialists in a calm, synchronized environment.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="specialists-section">
+    <div class="container">
+        <div class="section-header" data-aos="fade-up">
+            <span class="label-caps">TOP RATED</span>
+            <h2>Consult with <span class="teal-gradient">Expert Specialists.</span></h2>
+            <p>Direct access to highly qualified professionals across all medical fields.</p>
+        </div>
+
+        <div class="specialist-grid">
+            <div class="doctor-mini-card" data-aos="zoom-in" data-aos-delay="100">
+                <div class="doc-image-bg">
+                    <img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=400" alt="Dr. Sarah">
+                    <span class="availability-dot">Available Today</span>
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Sarah Jenkins</h3>
+                    <p class="specialty">Senior Cardiologist</p>
+                    <div class="rating">&#11088; 4.9 (120+ Reviews)</div>
+                    <button class="btn-book-small" onclick="window.location.href='appointment.html'">Book Slot</button>
+                </div>
+            </div>
+
+            <div class="doctor-mini-card" data-aos="zoom-in" data-aos-delay="200">
+                <div class="doc-image-bg">
+                    <img src="https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=400" alt="Dr. Marcus">
+                    <span class="availability-dot">Available Today</span>
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Marcus Chen</h3>
+                    <p class="specialty">Neurosurgeon</p>
+                    <div class="rating">&#11088; 5.0 (85+ Reviews)</div>
+                    <button class="btn-book-small" onclick="window.location.href='appointment.html'">Book Slot</button>
+                </div>
+            </div>
+
+            <div class="doctor-mini-card" data-aos="zoom-in" data-aos-delay="300">
+                <div class="doc-image-bg">
+                    <img src="https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&q=80&w=400" alt="Dr. Elena">
+                    <span class="availability-dot">Available Today</span>
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Elena Rodriguez</h3>
+                    <p class="specialty">Pediatrician</p>
+                    <div class="rating">&#11088; 4.8 (200+ Reviews)</div>
+                    <button class="btn-book-small" onclick="window.location.href='appointment.html'">Book Slot</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+    <section class="for-doctors-section" id="for-doctors">
+        <div class="container dual-layout">
+            <div class="doc-text-content" data-aos="fade-right">
+                <span class="label-caps">FOR MEDICAL PROFESSIONALS</span>
+                <h2>Empower Your Practice with <span class="teal-gradient">Smart Queuing.</span></h2>
+                <p>Join a network of top specialists who have eliminated waiting room chaos. Our synchronized platform lets you focus entirely on patient care while the system handles the schedule.</p>
+                <ul class="benefit-list">
+                    <li><span class="check-icon">&#10003;</span> <strong>Zero Overcrowding:</strong> Patients arrive just in time.</li>
+                    <li><span class="check-icon">&#10003;</span> <strong>Automated Reminders:</strong> Drastically reduce no-show rates.</li>
+                    <li><span class="check-icon">&#10003;</span> <strong>Unified Records:</strong> Access medical history instantly.</li>
+                </ul>
+                <button class="btn btn-primary mt-20" onclick="window.location.href='sign-in_sign-up.html'">Join the Network &#129338;</button>
+            </div>
+            <div class="doc-visual-content" data-aos="fade-left" data-aos-delay="200">
+                <div class="doctor-platform-preview">
+                    <!-- High quality image representing doctor using dashboard -->
+                    <img src="https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&q=80&w=800" alt="Doctor Dashboard Interface">
+                    <div class="floating-badge">
+                        <span class="status-dot"></span> Live Queue: 4 Patients
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="testimonials">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <span class="label-caps">PATIENT STORIES</span>
+                <h2>Trusted by <span class="teal-gradient">Thousands.</span></h2>
+            </div>
+            <div class="testimonial-scroll-container">
+                <div class="testimonial-track" id="testimonialTrack">
+                    <div class="testimonial-card">
+                        <p class="review">&ldquo;I loved the queue tracking feature. I waited at a coffee shop until it was my turn!&rdquo;</p>
+                        <div class="author">- Jane Doe</div>
+                    </div>
+                    <div class="testimonial-card">
+                        <p class="review">&ldquo;Fast, easy, and completely transparent. Highly recommended!&rdquo;</p>
+                        <div class="author">- John Smith</div>
+                    </div>
+                    <div class="testimonial-card">
+                        <p class="review">&ldquo;Found my specialist in minutes instead of weeks. Brilliant system.&rdquo;</p>
+                        <div class="author">- Sarah J.</div>
+                    </div>
+                    <div class="testimonial-card">
+                        <p class="review">&ldquo;No more crowded waiting rooms. This app changes everything.&rdquo;</p>
+                        <div class="author">- Michael Lee</div>
+                    </div>
+                    <div class="testimonial-card">
+                        <p class="review">&ldquo;Absolutely incredible UI, felt like using a premium service all the way.&rdquo;</p>
+                        <div class="author">- Priya P.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+<section class="partners-section">
+    <div class="container">
+        <div class="partners-area">
+            <span class="label-caps">OUR MEDICAL NETWORK</span>
+            <div class="logo-row">
+                <div class="partner-logo">HealthLine</div>
+                <div class="partner-logo">CityCare</div>
+                <div class="partner-logo">St. Jude&apos;s</div>
+                <div class="partner-logo">ApexMedical</div>
+                <div class="partner-logo">UnityHealth</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="faq-contact-section">
+    <div class="container">
+        <div class="section-header" data-aos="fade-up">
+            <span class="label-caps">FAQ &amp; CONTACT</span>
+            <h2>Need help? <span class="teal-gradient">We&rsquo;re here for you.</span></h2>
+            <p>Quick answers for new patients, plus a simple way to reach our care team.</p>
+        </div>
+
+        <div class="faq-contact-grid">
+            <div class="faq-cards">
+                <div class="faq-card" data-aos="fade-right" data-aos-delay="100">
+                    <h3>How do I book a specialist?</h3>
+                    <p>Use the Book Now button, choose your doctor, and confirm the time slot in seconds.</p>
+                </div>
+                <div class="faq-card" data-aos="fade-right" data-aos-delay="200">
+                    <h3>Can I track my queue live?</h3>
+                    <p>Yes. After booking, you can monitor your wait time and arrival window in real time.</p>
+                </div>
+                <div class="faq-card" data-aos="fade-right" data-aos-delay="300">
+                    <h3>Is my medical data secure?</h3>
+                    <p>Absolutely. Records are encrypted and accessible only through your authenticated account.</p>
+                </div>
+            </div>
+
+            <div class="contact-card" data-aos="fade-left" data-aos-delay="100">
+                <span class="label-caps">CONTACT</span>
+                <h3>Send us a message</h3>
+                <p>Ask anything about appointments, specialists, or how the platform works.</p>
+                <form class="contact-form">
+                    <input type="text" placeholder="Your name" required>
+                    <input type="email" placeholder="Your email" required>
+                    <textarea placeholder="How can we help?" rows="5" required></textarea>
+                    <button type="submit" class="btn btn-primary">Send Message</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer-premium">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-brand-col">
+                <div class="logo-brand">
+                    <div class="logo-diamond">
+                        <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                    </div>
+                    <span class="logo-text">DocSlot</span>
+                </div>
+                <p class="footer-description">
+                    Redefining the patient experience with synchronized care and real-time intelligence.
+                </p>
+                <div class="social-links">
+                    <a href="#" class="social-icon">&#120143;</a>
+                    <a href="#" class="social-icon">in</a>
+                    <a href="#" class="social-icon">f</a>
+                </div>
+            </div>
+
+            <div class="footer-links">
+                <h4>Platform</h4>
+                <ul>
+                    <li><a href="appointment.html">Find a Doctor</a></li>
+                    <li><a href="myappointment.html">Queue Tracking</a></li>
+                    <li><a href="#">Mobile App</a></li>
+                    <li><a href="#for-doctors">For Clinics</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-links">
+                <h4>Support</h4>
+                <ul>
+                    <li><a href="#">Help Center</a></li>
+                    <li><a href="privacy.html">Privacy Policy</a></li>
+                    <li><a href="terms.html">Terms of Service</a></li>
+                    <li><a href="#">Contact Us</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-newsletter">
+                <h4>Stay Updated</h4>
+                <p>Receive health insights and platform updates.</p>
+                <form class="subscribe-form">
+                    <input type="email" placeholder="Your email address">
+                    <button type="submit">Join</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>&copy; 2026 DocSlot Inc. All rights reserved. Specialized Care Synchronized.</p>
+            <div class="footer-status">
+                <span class="status-dot"></span> Systems Operational
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- Supabase SDK & Auth Logic -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        // 1. Fetch config to initialize Supabase
+        const configRes = await fetch('/api/config');
+        const config = await configRes.json();
+        
+        // Initialize Supabase Client
+        const supabaseUrl = config.supabaseUrl;
+        const supabaseKey = config.supabaseAnonKey;
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // 2. Check for active session
+        // Note: _supabase.auth.getSession() automatically parses the #access_token from URL
+        let { data: { session } } = await _supabase.auth.getSession();
+        let profile = null;
+
+        // Fallback to our localStorage if doing email login 
+        if (!session) {
+            const storedSession = localStorage.getItem('docslot_session');
+            if (storedSession) {
+                session = JSON.parse(storedSession);
+            }
+        } else {
+            // If session was loaded via Supabase URL hash (Google OAuth), save it to our custom key
+            localStorage.setItem('docslot_session', JSON.stringify(session));
+        }
+
+        if (session) {
+            let isDoctor = false;
+
+            // Always check backend to ensure they have a profile, especially for Google OAuth.
+            // This prevents bypassing profile completion if old localStorage data exists.
+            try {
+                const profRes = await fetch(`/api/profile/${session.user.id}`);
+                const profData = await profRes.json();
+                if (profData.success && profData.profile) {
+                    profile = profData.profile;
+                    isDoctor = (profile.role === 'doctor');
+                    localStorage.setItem('docslot_profile', JSON.stringify(profile));
+                } else {
+                    // Account without profile data!
+                    window.location.href = 'complete-profile.html';
+                    return;
+                }
+            } catch(e) {
+                console.error("Profile check error", e);
+                // Fallback to local storage on network error
+                const storedProfile = localStorage.getItem('docslot_profile');
+                if (storedProfile) {
+                    profile = JSON.parse(storedProfile);
+                    if (profile.role === 'doctor') {
+                        isDoctor = true;
+                    }
+                }
+            }
+
+            // Apply Role-Based Navigation
+            if (isDoctor) {
+                document.querySelectorAll('.doctor-only').forEach(el => el.style.display = 'inline-block');
+            } else {
+                document.querySelectorAll('.patient-only').forEach(el => el.style.display = 'inline-block');
+            }
+
+            document.getElementById('signinLink').style.display = 'none';
+            document.getElementById('defaultUserIcon').style.display = 'none';
+            
+            const profileWrapper = document.getElementById('profileDropdownWrapper');
+            profileWrapper.style.display = 'block';
+            
+            const avatarContainer = document.getElementById('userAvatarContainer');
+            const profileMenu = document.getElementById('profileMenu');
+            const logoutBtn = document.getElementById('logoutBtn');
+
+            // Dropdown Toggle Logic
+            avatarContainer.addEventListener('click', (e) => {
+                e.stopPropagation();
+                profileMenu.classList.toggle('active');
+            });
+
+            // Close dropdown if clicked outside
+            document.addEventListener('click', (e) => {
+                if (!profileWrapper.contains(e.target)) {
+                    profileMenu.classList.remove('active');
+                }
+            });
+
+            // Determine Avatar
+            const userObj = session.user || session || {};
+            const meta = userObj.user_metadata || {};
+            
+            if (meta.avatar_url) {
+                // Google Login
+                avatarContainer.innerHTML = `<img src="${meta.avatar_url}" alt="Profile" style="width: 100%; height: 100%; object-fit: cover;">`;
+            } else {
+                // Email Login - generate dynamic letter avatar
+                let firstNameLetter = '?';
+                
+                if (profile && profile.full_name) {
+                    firstNameLetter = profile.full_name.charAt(0).toUpperCase();
+                } else if (meta.full_name) {
+                    firstNameLetter = meta.full_name.charAt(0).toUpperCase();
+                } else if (userObj.email) {
+                    firstNameLetter = userObj.email.charAt(0).toUpperCase();
+                }
+                
+                avatarContainer.innerHTML = `<span>${firstNameLetter}</span>`;
+            }
+
+            // Logout Handler
+            logoutBtn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                await _supabase.auth.signOut();
+                localStorage.removeItem('docslot_session');
+                localStorage.removeItem('docslot_profile');
+                window.location.reload();
+            });
+        }
+    } catch (err) {
+        console.error("Auth check failed:", err);
+    }
+});
+// Advanced counter animation for stats
+const animateStats = () => {
+    const stats = document.querySelectorAll('.stat-number');
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const stat = entry.target;
+                const target = parseFloat(stat.getAttribute('data-target'));
+                const duration = 2000; // ms
+                let startTimestamp = null;
+                
+                const step = (timestamp) => {
+                    if (!startTimestamp) startTimestamp = timestamp;
+                    const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                    // easeOutQuart
+                    const easeProgress = 1 - Math.pow(1 - progress, 4);
+                    const currentVal = (easeProgress * target);
+                    
+                    if (target % 1 !== 0) {
+                        stat.innerText = currentVal.toFixed(1);
+                    } else if (target >= 1000) {
+                        stat.innerText = Math.floor(currentVal / 1000) + 'k+';
+                    } else {
+                        // Pad with zero for single digits like "08"
+                        stat.innerText = currentVal < 10 ? '0' + Math.floor(currentVal) : Math.floor(currentVal);
+                    }
+                    
+                    if (progress < 1) {
+                        window.requestAnimationFrame(step);
+                    } else {
+                        // Set exact final text labels
+                        if (target === 12000) stat.innerText = '12k+';
+                        if (target === 4.9) stat.innerText = '4.9/5';
+                        if (target === 150) stat.innerText = '150+';
+                        if (target === 8) stat.innerText = '08m';
+                    }
+                };
+                window.requestAnimationFrame(step);
+                observer.unobserve(stat); // Only animate once
+            }
+        });
+    }, { threshold: 0.1 });
+    
+    stats.forEach(stat => {
+        observer.observe(stat);
+    });
+};
+
+document.addEventListener('DOMContentLoaded', animateStats);
+</script>
+
+<!-- AOS Initialization and Dynamic Actions -->
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<script src="interactivity.js"></script>
+<script>
+    // Initialize AOS
+    AOS.init({
+        duration: 800,
+        once: true, // Whether animation should happen only once - while scrolling down
+        offset: 100, // offset (in px) from the original trigger point
+        easing: 'ease-out-cubic'
+    });
+
+    // Dynamic Navbar
+    const navbar = document.querySelector('.navbar');
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 50) {
+            navbar.classList.add('scrolled');
+        } else {
+            navbar.classList.remove('scrolled');
+        }
+    });
+</script>
+
+</body>
+</html>

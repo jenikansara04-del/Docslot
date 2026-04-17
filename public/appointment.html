@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Appointment | DocSlot</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --brand-blue: #1667C2;
+            --accent-green: #34A853;
+            --bg-light: #F3F8FF;
+            --dark-surface: #0F4F95;
+            --white: #FFFFFF;
+            --text-main: #102A48;
+            --text-muted: #5A7DAF;
+            --border: rgba(22, 103, 194, 0.15);
+            --shadow: 0 12px 35px rgba(22, 103, 194, 0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar { width: 260px; background: var(--white); border-right: 1px solid var(--border); padding: 40px 24px; display: flex; flex-direction: column; }
+        .logo-container { display: flex; align-items: center; gap: 15px; margin-bottom: 50px; }
+        .logo-diamond { background: var(--brand-blue); width: 38px; height: 38px; border-radius: 10px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; }
+        .logo-heart { width: 18px; height: 18px; transform: rotate(-45deg); color: var(--white); }
+        .logo-text { font-size: 24px; font-weight: 800; color: var(--brand-blue); letter-spacing: -1px; }
+
+        .nav-links { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .nav-item { text-decoration: none; color: var(--text-muted); font-weight: 600; font-size: 14px; padding: 14px 16px; border-radius: 12px; display: flex; align-items: center; gap: 12px; }
+        .nav-item.active { background: rgba(22, 103, 194, 0.08); color: var(--brand-blue); }
+
+        .user-profile-card {
+            margin-top: auto;
+            padding: 18px;
+            background: #EAF4FF;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid var(--border);
+        }
+        .avatar { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; padding: 40px 50px; overflow-y: auto; display: grid; grid-template-columns: 1fr 380px; gap: 40px; }
+        header h1 { font-family: 'Playfair Display', serif; font-size: 32px; color: var(--dark-surface); margin-bottom: 30px; }
+        
+        .section-box { background: var(--white); padding: 25px; border-radius: 24px; box-shadow: var(--shadow); margin-bottom: 25px; border: 1px solid var(--white); }
+        .section-title { font-size: 16px; font-weight: 700; margin-bottom: 18px; color: var(--brand-blue); display: flex; align-items: center; gap: 10px; }
+
+        /* --- DOCTOR SELECTION --- */
+        .category-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 20px; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+        .cat-chip { padding: 10px 20px; border-radius: 30px; border: 1.5px solid var(--border); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; color: var(--text-muted); transition: 0.2s; }
+        .cat-chip.active { background: var(--brand-blue); color: var(--white); border-color: var(--brand-blue); }
+
+        .doctor-grid { display: none; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .doctor-grid.active { display: grid; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .doctor-card { display: flex; align-items: center; gap: 12px; padding: 15px; border: 1.5px solid var(--border); border-radius: 20px; cursor: pointer; transition: 0.3s; }
+        .doctor-card.selected { border-color: var(--accent-green); background: #E8F8EE; }
+        .doc-avatar { width: 50px; height: 50px; border-radius: 12px; }
+
+        /* --- PURPOSE & CALENDAR --- */
+        .purpose-group { display: flex; gap: 10px; }
+        .purpose-chip { flex: 1; padding: 12px; border: 1.5px solid var(--border); border-radius: 12px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .purpose-chip.selected { border-color: var(--brand-blue); color: var(--brand-blue); background: rgba(22, 103, 194, 0.08); }
+
+        .calendar-wrapper { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; }
+        .day-label { font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+        .date-cell { padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .date-cell.selected { background: var(--accent-green); color: var(--white); }
+        .date-cell.disabled { opacity: 0.2; cursor: not-allowed; }
+
+        input[type="text"], input[type="tel"], input[type="number"], select { 
+            width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 13px; background: #F8FAF9; outline: none; transition: 0.2s ease;
+        }
+        input:focus, select:focus { border-color: var(--brand-blue); background: var(--white); box-shadow: 0 0 0 4px rgba(22, 103, 194, 0.08); }
+
+        /* --- SUMMARY --- */
+        .summary-card { background: linear-gradient(180deg, #1B4D9D 0%, #0F3C7A 100%); color: var(--white); padding: 34px; border-radius: 32px; position: sticky; top: 40px; box-shadow: 0 18px 40px rgba(16, 64, 127, 0.18); }
+        .summary-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+        .summary-pill { display: inline-flex; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.14); color: rgba(255,255,255,0.95); font-size: 12px; font-weight: 700; letter-spacing: 0.4px; }
+        .summary-note { color: rgba(255,255,255,0.8); font-size: 13px; line-height: 1.7; max-width: 260px; margin-top: 10px; }
+        .summary-status { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 10px 14px; border-radius: 999px; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.95); }
+        .summary-group { margin-bottom: 22px; }
+        .summary-group-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.75; margin-bottom: 12px; }
+        .summary-item { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin-bottom: 12px; font-size: 14px; }
+        .summary-item span { color: rgba(255,255,255,0.85); }
+        .summary-item strong { color: #fff; font-weight: 700; }
+        .btn-confirm { width: 100%; background: var(--accent-green); color: var(--white); border: none; padding: 18px; border-radius: 18px; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 20px; transition: transform 0.25s ease, filter 0.25s ease; }
+        .btn-confirm:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+        /* --- POPUP STYLES --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(30, 58, 52, 0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-card { background: var(--white); padding: 40px; border-radius: 30px; width: 400px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.2); transform: scale(0.8); transition: 0.3s; }
+        .modal-overlay.active { display: flex; }
+        .modal-overlay.active .modal-card { transform: scale(1); }
+        .success-icon { width: 70px; height: 70px; background: var(--accent-green); color: var(--white); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 32px; }
+        .modal-card h2 { font-family: 'Playfair Display', serif; color: var(--dark-surface); margin-bottom: 10px; }
+        .modal-card p { color: var(--text-muted); font-size: 14px; margin-bottom: 25px; line-height: 1.5; }
+        .btn-close { background: var(--brand-blue); color: var(--white); border: none; padding: 12px 30px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+    </style>
+</head>
+<body>
+<script src="/theme.js"></script>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-card">
+            <div class="success-icon">&#10003;</div>
+            <h2>Appointment Confirmed!</h2>
+            <p>Your session with <span id="pop-doc" style="font-weight:700; color:var(--brand-blue)"></span> has been scheduled successfully for <span id="pop-date" style="font-weight:700;"></span>.</p>
+            <div style="background: #F3F8FF; padding: 20px; border-radius: 18px; border: 1.5px dashed var(--brand-blue); margin-bottom: 20px;">
+                <p style="margin-bottom: 5px; font-size: 14px; color: var(--text-muted); text-transform: uppercase; font-weight: 800;">Assigned Time Slot</p>
+                <p id="pop-time" style="font-size: 24px; font-weight: 800; color: var(--brand-blue); letter-spacing: -1px;">--:-- AM</p>
+            </div>
+            <p style="font-size: 14px; font-weight: 700; color: var(--text-muted);">Queue Token: #<span id="pop-token">--</span></p>
+            <button class="btn-close" style="margin-top: 25px; width: 100%;" onclick="closePopup()">Great, thanks!</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="errorModalOverlay">
+        <div class="modal-card">
+            <div class="success-icon" style="background: #E53E3E;">!</div>
+            <h2 id="error-title">Notice</h2>
+            <p id="error-message" style="margin-top: 10px; font-size: 15px;"></p>
+            <button class="btn-close" style="background: #E53E3E; margin-top: 20px;" onclick="closeErrorPopup()">Okay</button>
+        </div>
+    </div>
+
+    <aside class="sidebar">
+        <div class="logo-container">
+            <div class="logo-diamond"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+            <span class="logo-text">DocSlot</span>
+        </div>
+        <nav class="nav-links">
+            <a href="myappointment.html" class="nav-item"><span>&#128202;</span> Dashboard</a>
+            <a href="#" class="nav-item active"><span>&#128197;</span> Book Slot</a>
+            <a href="medicalvault.html" class="nav-item"><span>&#128194;</span> Medical Vault</a>
+            <a href="#" class="nav-item"><span>&#128172;</span> Messages</a>
+            <a href="#" class="nav-item"><span>&#9881;&#65039;</span> Settings</a>
+        </nav>
+
+        <div class="user-profile-card">
+            <img id="userAvatar" src="https://ui-avatars.com/api/?name=User&background=1667C2&color=fff" class="avatar" alt="User">
+            <div class="u-meta">
+                <p id="userNameSidebar" style="font-size: 14px; font-weight: 700;">Loading...</p>
+                <p style="font-size: 11px; color: var(--text-muted);">Premium Member</p>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="booking-pane">
+            <header><h1>Schedule Your Care</h1></header>
+
+            <div class="section-box">
+                <div class="section-title"><span>&#128104;&#8205;&#9877;&#65039;</span> Select Specialist</div>
+                <div class="category-scroll">
+                    <div class="cat-chip active" onclick="updateDept('Cardiology', 'cardio', this)">Cardiology</div>
+                    <div class="cat-chip" onclick="updateDept('Gynecology', 'gynac', this)">Gynecology</div>
+                    <div class="cat-chip" onclick="updateDept('Dermatology', 'skin', this)">Dermatology</div>
+                    <div class="cat-chip" onclick="updateDept('Pediatrics', 'pedia', this)">Pediatrics</div>
+                    <div class="cat-chip" onclick="updateDept('Neurology', 'neuro', this)">Neurology</div>
+                </div>
+
+                <div id="doctorsContainer">
+                    <!-- Doctor grids will be injected here dynamically -->
+                </div>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title"><span>&#128100;</span> Patient Information</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                    <div class="form-group"><label>Name</label><input type="text" oninput="this.value = this.value.toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase()); updateField('sum-name', this.value)"></div>
+                    <div class="form-group"><label>Age</label><input type="text" maxlength="3" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateField('sum-age', this.value)"></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 15px;">
+                    <div class="form-group"><label>Phone Number</label><input type="tel" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateField('sum-phone', this.value)" placeholder="Enter 10-digit mobile number"></div>
+                </div>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title"><span>&#128203;</span> Reason for Visit</div>
+                <div class="purpose-group">
+                    <div class="purpose-chip selected" onclick="updatePurpose('Check-up', this)">Regular Check-up</div>
+                    <div class="purpose-chip" onclick="updatePurpose('Follow-up', this)">Follow-up</div>
+                </div>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title" id="calendar-title"><span>&#128197;</span> Select Month</div>
+                <div class="calendar-wrapper" id="calendar-grid">
+                    <!-- Calendar content will be generated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <aside class="booking-summary">
+            <div class="summary-card">
+                <div class="summary-top">
+                    <div>
+                        <span class="summary-pill">Booking Summary</span>
+                        <p class="summary-note">Your 15-minute time slot will be **automatically assigned** based on the doctor's next availability.</p>
+                    </div>
+                    <span class="summary-status">Ready to Book</span>
+                </div>
+
+                <div class="summary-group">
+                    <div class="summary-group-title">Patient details</div>
+                    <div class="summary-item"><span>Name</span><strong id="sum-name">Not Provided</strong></div>
+                    <div class="summary-item"><span>Age</span><strong id="sum-age">-</strong></div>
+                    <div class="summary-item"><span>Phone</span><strong id="sum-phone">-</strong></div>
+                </div>
+
+                <div class="summary-group">
+                    <div class="summary-group-title">Appointment</div>
+                    <div class="summary-item"><span>Department</span><strong id="sum-dept">Cardiology</strong></div>
+                    <div class="summary-item"><span>Doctor</span><strong id="sum-doc">Select Doctor</strong></div>
+                    <div class="summary-item"><span>Date</span><strong id="sum-date">Select a date</strong></div>
+                    <div class="summary-item"><span>Purpose</span><strong id="sum-purpose">Check-up</strong></div>
+                </div>
+
+                <button class="btn-confirm" onclick="showPopup()">Confirm Appointment</button>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const sessionData = localStorage.getItem('docslot_session');
+            const session = sessionData ? JSON.parse(sessionData) : null;
+            if (session && session.user) {
+                const user = session.user;
+                const profileData = localStorage.getItem('docslot_profile');
+                const profile = profileData ? JSON.parse(profileData) : {};
+                
+                const fullName = profile.full_name || user.email.split('@')[0];
+                const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=1667C2&color=fff`;
+
+                document.getElementById('userNameSidebar').innerText = fullName;
+                document.getElementById('userAvatar').src = avatarUrl;
+            } else {
+                document.getElementById('userNameSidebar').innerText = "Guest User";
+            }
+            
+            await fetchAndRenderDoctors();
+        });
+
+        async function fetchAndRenderDoctors() {
+            try {
+                const res = await fetch('/api/doctors');
+                const result = await res.json();
+                if (result.success) {
+                    renderDoctors(result.data);
+                } else {
+                    console.error("Failed to fetch doctors:", result.error);
+                }
+            } catch (err) {
+                console.error("Error fetching doctors:", err);
+            }
+        }
+        
+        function formatTimeTo12h(timeStr) {
+            if (!timeStr) return null;
+            // Handle both HH:MM:SS and HH:MM
+            const [hours, minutes] = timeStr.split(':');
+            const h = parseInt(hours);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const h12 = h % 12 || 12;
+            return `${h12}:${minutes} ${ampm}`;
+        }
+
+        function renderDoctors(doctors) {
+            const container = document.getElementById('doctorsContainer');
+            container.innerHTML = '';
+            
+            const specIdMap = {
+                'cardiology': 'cardio',
+                'cardiologist': 'cardio',
+                'gynecology': 'gynac',
+                'gynecologist': 'gynac',
+                'dermatology': 'skin',
+                'dermatologist': 'skin',
+                'pediatrics': 'pedia',
+                'pediatrician': 'pedia',
+                'neurology': 'neuro',
+                'neurologist': 'neuro',
+                'orthopedics': 'ortho',
+                'orthopedic surgeon': 'ortho',
+                'orthopedist': 'ortho',
+                'psychiatry': 'psych',
+                'psychiatrist': 'psych',
+                'general physician': 'general',
+                'general': 'general'
+            };
+            
+            const docsBySpec = {};
+            for (const doc of doctors) {
+                const specRaw = (doc.specialty || '').toLowerCase().trim();
+                const matchId = specIdMap[specRaw] || 'general';
+                if (!docsBySpec[matchId]) docsBySpec[matchId] = [];
+                docsBySpec[matchId].push(doc);
+            }
+            
+            let isFirst = true;
+            for (const id of Object.values(specIdMap)) {
+                const groupDocs = docsBySpec[id] || [];
+                const grid = document.createElement('div');
+                grid.id = id;
+                grid.className = `doctor-grid ${isFirst ? 'active' : ''}`;
+                
+                if (groupDocs.length === 0) {
+                    grid.innerHTML = '<p style="color:var(--text-muted); grid-column: span 2;">No doctors currently available in this specialty.</p>';
+                } else {
+                    groupDocs.forEach((doc, index) => {
+                        const isSelected = isFirst && index === 0;
+                        const card = document.createElement('div');
+                        card.className = `doctor-card ${isSelected ? 'selected' : ''}`;
+                        card.onclick = function() { updateDoc(doc.full_name, this); };
+                        
+                        const nameParts = doc.full_name.split(' ').map(n=>n[0]).join('').substring(0, 2).toUpperCase() || 'DR';
+                        
+                        const ratingId = `rating-${doc.full_name.replace(/\s+/g, '-')}`;
+                        card.innerHTML = `
+                            <img src="https://ui-avatars.com/api/?name=${nameParts}&background=1667C2&color=fff" class="doc-avatar">
+                            <div class="doc-info">
+                                <h3 style="font-size: 15px;">${doc.full_name}</h3>
+                                <p style="font-size: 11px;">${doc.specialty || 'Specialist'}</p>
+                                <p style="font-size: 10px; color: var(--brand-blue); font-weight: 600; margin-top: 2px;">
+                                    🕒 ${formatTimeTo12h(doc.start_time) || '10:00 AM'} - ${formatTimeTo12h(doc.end_time) || '10:00 PM'}
+                                </p>
+                                <div id="${ratingId}" style="margin-top: 5px; font-size: 12px; font-weight: 700; color: #FFD700;">
+                                    <span style="color: #5A7DAF; font-size: 10px; font-weight: 500;">Loading rating...</span>
+                                </div>
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                        fetchDoctorRating(doc.full_name, ratingId);
+                        
+                        if (isSelected) {
+                            document.getElementById('sum-doc').innerText = doc.full_name;
+                        }
+                    });
+                }
+                
+                container.appendChild(grid);
+                isFirst = false;
+            }
+            
+            const activeChipText = document.querySelector('.cat-chip.active')?.innerText || 'Cardiology';
+            document.getElementById('sum-dept').innerText = activeChipText;
+        }
+
+        async function fetchDoctorRating(doctorName, elementId) {
+            try {
+                const res = await fetch(`/api/doctor-reviews/${encodeURIComponent(doctorName)}`);
+                const result = await res.json();
+                const element = document.getElementById(elementId);
+                if (result.success && result.data.length > 0) {
+                    const avg = result.data.reduce((acc, r) => acc + r.rating, 0) / result.data.length;
+                    element.innerHTML = `⭐ ${avg.toFixed(1)} <span style="color: #5A7DAF; font-weight: 500; font-size: 10px;">(${result.data.length})</span>`;
+                } else {
+                    element.innerHTML = `⭐ New <span style="color: #5A7DAF; font-weight: 500; font-size: 10px;">(0)</span>`;
+                }
+            } catch (err) {
+                document.getElementById(elementId).innerHTML = '';
+            }
+        }
+
+        function updateDept(name, id, btn) {
+            document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.doctor-grid').forEach(g => g.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.getElementById('sum-dept').innerText = name;
+        }
+        function updateDoc(name, card) {
+            if (card.classList.contains('disabled-doc')) {
+                showErrorPopup(`You already booked appointment for ${name}`);
+                return;
+            }
+            document.querySelectorAll('.doctor-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            document.getElementById('sum-doc').innerText = name;
+        }
+
+        function updateDate(date, cell, year) {
+            document.querySelectorAll('.date-cell').forEach(d => d.classList.remove('selected'));
+            cell.classList.add('selected');
+            let displayYear = year || new Date().getFullYear();
+            const formattedDate = date + `, ${displayYear}`;
+            document.getElementById('sum-date').innerText = formattedDate;
+            filterDoctorsByDate(formattedDate);
+        }
+
+        function generateCalendar() {
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            
+            const maxDate = new Date(today);
+            maxDate.setDate(today.getDate() + 4);
+            
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            
+            document.getElementById('calendar-title').innerHTML = `<span>&#128197;</span> ${monthNames[currentMonth]} ${currentYear}`;
+            
+            const calendarGrid = document.getElementById('calendar-grid');
+            calendarGrid.style.gridTemplateColumns = '';
+            calendarGrid.style.gap = '';
+            
+            const dayLabels = `<div class="day-label">Sun</div><div class="day-label">Mon</div><div class="day-label">Tue</div><div class="day-label">Wed</div><div class="day-label">Thu</div><div class="day-label">Fri</div><div class="day-label">Sat</div>`;
+            let htmlStr = dayLabels;
+            
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            
+            for (let i = 0; i < firstDay; i++) {
+                htmlStr += `<div class="date-cell disabled"></div>`;
+            }
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                let cellDate = new Date(currentYear, currentMonth, day);
+                cellDate.setHours(0,0,0,0);
+                
+                if (cellDate < today || cellDate > maxDate) {
+                    htmlStr += `<div class="date-cell disabled">${day}</div>`;
+                } else {
+                    let dString = monthNames[currentMonth] + ' ' + (day < 10 ? '0' + day : day);
+                    htmlStr += `<div class="date-cell" onclick="updateDate('${dString}', this, ${currentYear})">${day}</div>`;
+                }
+            }
+            
+            let totalCells = firstDay + daysInMonth;
+            let rowsStr = totalCells > 35 ? 42 : 35;
+            let nextMonthDay = 1;
+            
+            let nextMonth = currentMonth === 11 ? 0 : currentMonth + 1;
+            let nextMonthYear = currentMonth === 11 ? currentYear + 1 : currentYear;
+            
+            while(totalCells < rowsStr) {
+                let cellDate = new Date(nextMonthYear, nextMonth, nextMonthDay);
+                cellDate.setHours(0,0,0,0);
+                
+                if (cellDate < today || cellDate > maxDate) {
+                    htmlStr += `<div class="date-cell disabled" style="opacity: 0.1;">${nextMonthDay}</div>`;
+                } else {
+                    let dString = monthNames[nextMonth] + ' ' + (nextMonthDay < 10 ? '0' + nextMonthDay : nextMonthDay);
+                    htmlStr += `<div class="date-cell" onclick="updateDate('${dString}', this, ${nextMonthYear})" style="background: #eef7f5; color: var(--brand-blue); border: 1px solid var(--brand-blue);">${nextMonthDay}</div>`;
+                }
+                nextMonthDay++;
+                totalCells++;
+            }
+
+            calendarGrid.innerHTML = htmlStr;
+            
+            const firstAvailable = calendarGrid.querySelector('.date-cell:not(.disabled):not(.day-label)');
+            if (firstAvailable) {
+                firstAvailable.click();
+            }
+        }
+        
+        generateCalendar();
+
+        async function filterDoctorsByDate(selectedDate) {
+            const sessionData = localStorage.getItem('docslot_session');
+            if (!sessionData) return;
+            
+            const userId = JSON.parse(sessionData).user.id;
+
+            try {
+                const res = await fetch(`/api/appointments/${userId}`);
+                const result = await res.json();
+
+                if (result.success) {
+                    const bookedDoctors = result.data
+                        .filter(apt => apt.appointment_date === selectedDate && apt.status !== 'Cancelled')
+                        .map(apt => apt.doctor_name);
+
+                    document.querySelectorAll('.doctor-card').forEach(card => {
+                        const docName = card.querySelector('h3').innerText;
+                        if (bookedDoctors.includes(docName)) {
+                            card.classList.add('disabled-doc');
+                            card.style.opacity = '0.5';
+                            card.title = "";
+                            
+                            if (document.getElementById('sum-doc').innerText === docName) {
+                                card.classList.remove('selected');
+                                document.getElementById('sum-doc').innerText = "Select another doctor";
+                            }
+                        } else {
+                            card.classList.remove('disabled-doc');
+                            card.style.opacity = '1';
+                            card.style.pointerEvents = 'auto';
+                            card.title = "";
+                        }
+                    });
+                }
+            } catch (err) { console.error("Error filtering doctors:", err); }
+        }
+
+        function updatePurpose(p, chip) {
+            document.querySelectorAll('.purpose-chip').forEach(c => c.classList.remove('selected'));
+            chip.classList.add('selected');
+            document.getElementById('sum-purpose').innerText = p;
+        }
+        function updateField(id, val) {
+            document.getElementById(id).innerText = val || "-";
+        }
+
+        async function showPopup() {
+            const doctor_name = document.getElementById('sum-doc').innerText;
+            
+            if (doctor_name === "Select another doctor" || doctor_name === "-" || !doctor_name) {
+                showErrorPopup("Please select an available doctor before confirming.");
+                return;
+            }
+
+            const sessionData = localStorage.getItem('docslot_session');
+            if (!sessionData) {
+                showErrorPopup("Please sign in to book an appointment");
+                setTimeout(() => { window.location.href = 'sign-in_sign-up.html'; }, 2000);
+                return;
+            }
+            
+            const session = JSON.parse(sessionData);
+            
+            const patient_id = session.user.id;
+            const patient_name = document.getElementById('sum-name').innerText;
+            const patient_age = document.getElementById('sum-age').innerText;
+            const patient_phone = document.getElementById('sum-phone').innerText;
+            const department = document.getElementById('sum-dept').innerText;
+            const appointment_date = document.getElementById('sum-date').innerText;
+            const purpose = document.getElementById('sum-purpose').innerText;
+            
+            if (patient_name === "Not Provided" || !patient_phone || patient_phone === "-") {
+                showErrorPopup("Please fill in the patient information (Name and Phone) first.");
+                return;
+            }
+
+            const payload = {
+                patient_id, patient_name, patient_age, patient_phone, department, doctor_name, appointment_date, purpose
+            };
+            
+            const btn = document.querySelector('.btn-confirm');
+            btn.disabled = true;
+            btn.innerText = "Processing...";
+
+            try {
+                const response = await fetch('/api/appointments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    document.getElementById('pop-doc').innerText = doctor_name;
+                    document.getElementById('pop-date').innerText = appointment_date;
+                    document.getElementById('pop-token').innerText = result.tokenNumber;
+                    document.getElementById('pop-time').innerText = result.assignedTime;
+                    document.getElementById('modalOverlay').classList.add('active');
+                } else {
+                    showErrorPopup(result.error || "Failed to book appointment.", "Booking Error");
+                }
+            } catch (err) {
+                showErrorPopup("Network error: " + err.message, "Connection Error");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Confirm Appointment";
+            }
+        }
+        function closePopup() {
+            document.getElementById('modalOverlay').classList.remove('active');
+            window.location.href = 'myappointment.html';
+        }
+        
+        function showErrorPopup(msg, title = "Notice") {
+            document.getElementById('error-title').innerText = title;
+            document.getElementById('error-message').innerText = msg;
+            document.getElementById('errorModalOverlay').classList.add('active');
+        }
+        
+        function closeErrorPopup() {
+            document.getElementById('errorModalOverlay').classList.remove('active');
+        }
+    </script>
+</body>
+</html>

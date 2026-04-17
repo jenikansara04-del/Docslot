@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Appointments | DocSlot</title>
+    <script src="auth-guard.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="responsive-doctor.css">
+    <style>
+        :root {
+            --brand-blue: #1667C2;
+            --accent-green: #34A853;
+            --bg-light: #F3F8FF;
+            --dark-surface: #0F4F95;
+            --text-main: #102A48;
+            --text-muted: #5A7DAF;
+            --white: #FFFFFF;
+            --border: rgba(22, 103, 194, 0.15);
+            --shadow: 0 16px 40px rgba(22, 103, 194, 0.12);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-light); color: var(--text-main); min-height: 100vh; }
+
+        .sidebar { width: 280px; background: var(--white); border-right: 1px solid var(--border); padding: 40px 24px; display: flex; flex-direction: column; overflow-y: auto; }
+        .logo-container { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; text-decoration: none; }
+        .logo-diamond { background: var(--brand-blue); width: 36px; height: 36px; border-radius: 10px; transform: rotate(45deg); display: grid; place-items: center; }
+        .logo-heart { width: 16px; height: 16px; transform: rotate(-45deg); color: var(--white); }
+        .logo-text { font-size: 22px; font-weight: 800; color: var(--brand-blue); }
+        .nav-links { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .nav-item { text-decoration: none; color: var(--text-muted); font-weight: 600; font-size: 14px; padding: 14px 18px; border-radius: 14px; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
+        .nav-item:hover, .nav-item.active { background: rgba(22, 103, 194, 0.08); color: var(--brand-blue); }
+        .user-profile-card { margin-top: auto; padding: 18px; background: #EAF4FF; border-radius: 20px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); }
+        .avatar { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; }
+
+        .main-content { padding: 40px 50px; }
+        header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px; margin-bottom: 30px; }
+        .page-title h1 { font-family: 'Playfair Display', serif; font-size: 36px; margin-bottom: 8px; color: var(--brand-blue); }
+        .page-title p { color: var(--text-muted); font-size: 15px; line-height: 1.8; }
+        
+        .search-bar { display: flex; gap: 10px; flex: 1; max-width: 400px; }
+        .search-input { flex: 1; padding: 12px 18px; border-radius: 14px; border: 1px solid var(--border); outline: none; font-family: inherit; font-size: 14px; }
+        .btn-primary { padding: 14px 22px; border: none; border-radius: 14px; background: var(--brand-blue); color: white; cursor: pointer; font-weight: 700; transition: 0.2s; }
+        .btn-primary:hover { background: #0f3f7f; }
+
+        .appointments-panel { background: var(--white); border-radius: 28px; box-shadow: var(--shadow); border: 1px solid rgba(22,103,194,0.08); padding: 26px; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .panel-header h2 { font-size: 20px; font-weight: 800; color: var(--text-main); }
+        
+        .appointment-list { display: grid; gap: 14px; }
+        .appointment-item { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; padding: 20px 22px; border-radius: 22px; border: 1px solid rgba(22,103,194,0.08); background: #f9fbff; align-items: center; }
+        .appointment-details { display: grid; gap: 4px; }
+        .appointment-title { font-size: 16px; font-weight: 700; }
+        .appointment-meta { color: var(--text-muted); font-size: 13px; }
+        
+        .status-chip { padding: 6px 14px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .status-confirmed { background: rgba(52,168,83,0.1); color: var(--accent-green); }
+        .status-pending { background: rgba(255,193,7,0.1); color: #B8860B; }
+        .status-in-progress { background: rgba(241, 196, 15, 0.12); color: #F1C40F; border: 1px solid rgba(241, 196, 15, 0.2); }
+        .status-completed { background: rgba(52, 168, 83, 0.08); color: var(--accent-green); text-decoration: line-through; }
+        .status-cancelled { background: rgba(231, 76, 60, 0.1); color: #e74c3c; border: 1px dashed rgba(231, 76, 60, 0.3); }
+
+        .btn-action { padding: 10px 16px; border: none; border-radius: 12px; font-weight: 700; font-family: inherit; cursor: pointer; font-size: 13px; transition: 0.2s; }
+        .btn-prescribe { background: var(--brand-blue); color: white; }
+
+        /* MODAL STYLES */
+        .rx-overlay { position:fixed;inset:0;background:rgba(16,42,72,0.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:9999; }
+        .rx-overlay.open { display:flex; }
+        .rx-box { background:#fff;border-radius:28px;padding:32px;width:560px;max-width:94vw;max-height:85vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,0.25); }
+        .rx-label { font-size:11px;font-weight:800;text-transform:uppercase;color:var(--brand-blue);margin:12px 0 6px 0;display:block; }
+        .rx-input { width:100%;padding:11px 15px;border:1.5px solid rgba(22,103,194,0.15);border-radius:12px;font-family:inherit;font-size:14px;outline:none;transition:0.2s; }
+        .rx-input:focus { border-color:var(--brand-blue); }
+        .med-block { background:#f7faff;border-radius:16px;padding:18px;margin-bottom:12px;border:1px solid rgba(22,103,194,0.08); position:relative; }
+        .med-remove { position:absolute;top:10px;right:10px;background:none;border:none;color:#e74c3c;font-size:22px;cursor:pointer;line-height:1; }
+        .rx-toast { position:fixed;bottom:24px;right:24px;padding:14px 24px;border-radius:14px;background:#0F4F95;color:#fff;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,0.2);opacity:0;transform:translateY(20px);transition:0.4s;z-index:10000;pointer-events:none; }
+        .rx-toast.show { opacity:1;transform:translateY(0); }
+
+        /* RECORDS MODAL */
+        .u-name { cursor:pointer; color:var(--brand-blue); text-decoration:underline; transition:0.2s; }
+        .u-name:hover { color:#0f3f7f; }
+        .dash-rec-item { display:flex; justify-content:space-between; align-items:center; padding:16px; border-radius:16px; background:#f8faff; border:1px solid rgba(22,103,194,0.08); margin-bottom:12px; transition:0.2s; }
+        .dash-rec-item:hover { background:#f0f7ff; transform:translateX(4px); }
+
+        /* PREVIEW OVERLAY */
+        .dash-prev-overlay { position:fixed;inset:0;background:rgba(10,20,40,0.85);display:none;align-items:center;justify-content:center;z-index:10001; }
+        .dash-prev-overlay.open { display:flex; }
+        .dash-prev-box { background:#fff;border-radius:24px;width:90vw;max-width:900px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden; }
+        .dash-prev-body { flex:1; overflow:auto; padding:20px; display:flex; align-items:center; justify-content:center; min-height:400px; }
+        .dash-prev-body iframe { width:100%; height:600px; border:none; }
+        .dash-prev-body img { max-width:100%; max-height:620px; object-fit:contain; }
+    </style>
+</head>
+<body>
+    <script src="/theme.js"></script>
+    <div class="doc-mobile-header">
+        <div class="logo-brand" style="display:flex; align-items:center; gap:10px;">
+            <div class="logo-diamond" style="width:30px; height:30px;"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+            <span class="logo-text" style="font-size:18px;">DocSlot</span>
+        </div>
+        <button class="hamburger-btn" id="mobileMenuBtn">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <aside class="sidebar" id="doctorSidebar">
+        <a href="doctor-dashboard.html" class="logo-container">
+            <div class="logo-diamond"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+            <span class="logo-text">DocSlot</span>
+        </a>
+        <nav class="nav-links">
+            <a href="doctor-dashboard.html" class="nav-item"><span>&#128202;</span> Dashboard</a>
+            <a href="doctor-appointments.html" class="nav-item active"><span>&#128197;</span> Appointments</a>
+            <a href="#" class="nav-item"><span>&#128100;</span> Patients</a>
+            <a href="#" class="nav-item"><span>&#128203;</span> Reports</a>
+        </nav>
+        <div class="user-profile-card">
+            <img id="userAvatar" src="" class="avatar">
+            <div class="u-meta">
+                <p id="userNameSidebar" style="font-size: 14px; font-weight: 700;">Loading...</p>
+                <p style="font-size: 11px; color: var(--text-muted);">Clinic Admin</p>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <div class="page-title">
+                <h1>Appointment Flow</h1>
+                <p>Track and manage your daily patient queue.</p>
+            </div>
+            <div class="search-bar">
+                <input type="text" placeholder="Search by name..." class="search-input" id="searchInp" oninput="filterList()">
+                <button class="btn-primary" onclick="loadData()">Refresh</button>
+            </div>
+        </header>
+
+        <div class="appointments-panel">
+            <div class="panel-header">
+                <h2>Today's Patient List</h2>
+            </div>
+            <div id="aptList" class="appointment-list">
+                <p style="text-align:center; padding: 40px; color: var(--text-muted);">Fetching appointments...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- RX MODAL -->
+    <div class="rx-overlay" id="rxOverlay">
+        <div class="rx-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 style="font-family:'Playfair Display',serif; font-size:24px; color:var(--brand-blue);">&#128138; Prescribe</h2>
+                <button onclick="closeRx()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted);">&times;</button>
+            </div>
+            <p id="rxPtLabel" style="font-weight:700; color:var(--text-main); margin-bottom:20px;">Patient: Loading...</p>
+            
+            <div id="rxMedBlocks"></div>
+            <button onclick="addRxMed()" style="width:100%; padding:14px; border:2px dashed var(--border); border-radius:14px; background:transparent; font-weight:700; color:var(--brand-blue); cursor:pointer; margin-bottom:24px;">+ Add Medicine</button>
+            
+            <label class="rx-label">Additional Instructions</label>
+            <textarea id="rxNotes" class="rx-input" style="height:80px; resize:none;" placeholder="Notes for patient..."></textarea>
+            
+            <div style="display:flex; gap:12px; margin-top:24px;">
+                <button class="btn-action" onclick="closeRx()" style="flex:1; background:#f0f4f8; color:var(--text-main);">Cancel</button>
+                <button id="rxSubBtn" class="btn-action btn-prescribe" onclick="sendRx()" style="flex:2;">✓ Send Prescription</button>
+            </div>
+        </div>
+    </div>
+
+    </div>
+
+    <!-- PATIENT RECORDS MODAL -->
+    <div class="rx-overlay" id="recOverlay">
+        <div class="rx-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 style="font-family:'Playfair Display',serif; font-size:24px; color:var(--brand-blue);">&#128194; Patient History</h2>
+                <button onclick="closeRec()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted);">&times;</button>
+            </div>
+            <p id="recPtLabel" style="font-weight:700; color:var(--text-main); margin-bottom:20px;">Records for: Loading...</p>
+            <div id="recList" style="min-height:200px;"></div>
+            <div style="margin-top:24px;">
+                <button class="btn-action" onclick="closeRec()" style="width:100%; background:#f0f4f8; color:var(--text-main);">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PREVIEW OVERLAY -->
+    <div class="dash-prev-overlay" id="prevOverlay">
+        <div class="dash-prev-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:18px 24px; border-bottom:1px solid #f0f4f8;">
+                <h3 id="prevFileName" style="font-size:16px;">File Preview</h3>
+                <button onclick="closePrev()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted);">&times;</button>
+            </div>
+            <div class="dash-prev-body" id="prevBody"></div>
+        </div>
+    </div>
+
+    <div id="rxToast" class="rx-toast"></div>
+
+    <script src="medicine-search.js"></script>
+    <script>
+        let allApts = [];
+        let curPatientId = '';
+        let curAptId = '';
+        let curPtName = '';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const profile = JSON.parse(localStorage.getItem('docslot_profile') || '{}');
+            const session = JSON.parse(localStorage.getItem('docslot_session') || '{}');
+            const drNameRaw = profile.full_name || session?.user?.email?.split('@')[0] || 'Doctor';
+            const drName = drNameRaw.startsWith('Dr.') ? drNameRaw : `Dr. ${drNameRaw}`;
+            
+            document.getElementById('userNameSidebar').innerText = drName;
+            document.getElementById('userAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(drName)}&background=1667C2&color=fff`;
+
+            loadData();
+        });
+
+        async function loadData() {
+            const dr = document.getElementById('userNameSidebar').innerText.replace('Dr. ', '');
+            const today = new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
+            
+            try {
+                const res = await fetch(`/api/doctor-appointments/today?doctor_name=${encodeURIComponent(dr)}&date=${encodeURIComponent(today)}`);
+                const result = await res.json();
+                if (result.success) {
+                    allApts = result.data;
+                    renderApts(allApts);
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function renderApts(data) {
+            const list = document.getElementById('aptList');
+            if (!data.length) {
+                list.innerHTML = '<p style="text-align:center; padding: 40px; color: var(--text-muted);">No appointments found for today.</p>';
+                return;
+            }
+            list.innerHTML = data.map((a, i) => {
+                const isCancelled = a.status === 'Cancelled';
+                return `
+                <div class="appointment-item" style="${isCancelled ? 'opacity:0.6; pointer-events:none; filter:grayscale(1);' : ''}">
+                    <div class="appointment-details">
+                        <span class="appointment-title"><span class="u-name" onclick="openRec('${a.patient_id}', '${a.patient_name}')">${a.patient_name}</span></span>
+                        <span class="appointment-meta">${a.appointment_time || 'Slot ' + (i+1)} &bull; ${a.purpose || 'Checkup'}</span>
+                    </div>
+                    <button class="btn-action btn-prescribe" onclick="openRx('${a.patient_id}', '${a.id}', '${a.patient_name}')" ${isCancelled ? 'disabled' : ''}>💊 Prescribe</button>
+                    <span class="status-chip ${
+                        a.status === 'Confirmed' ? 'status-confirmed' : 
+                        (a.status === 'In Progress' ? 'status-in-progress' : 
+                        (a.status === 'Completed' ? 'status-completed' : 
+                        (a.status === 'Cancelled' ? 'status-cancelled' : 'status-pending')))
+                    }">${a.status || 'Confirmed'}</span>
+                </div>
+            `}).join('');
+        }
+
+        function filterList() {
+            const q = document.getElementById('searchInp').value.toLowerCase();
+            const filtered = allApts.filter(a => a.patient_name.toLowerCase().includes(q));
+            renderApts(filtered);
+        }
+
+        // --- RX LOGIC ---
+        let rxCount = 0;
+        const TIMINGS = ['Before Breakfast','After Breakfast','Before Lunch','After Lunch','Before Dinner','After Dinner','Morning','Night'];
+
+        function openRx(pId, aId, pName) {
+            curPatientId = pId; curAptId = aId; curPtName = pName;
+            document.getElementById('rxPtLabel').innerText = `Patient: ${pName}`;
+            document.getElementById('rxMedBlocks').innerHTML = '';
+            document.getElementById('rxNotes').value = '';
+            rxCount = 0; addRxMed();
+            document.getElementById('rxOverlay').classList.add('open');
+        }
+
+        function closeRx() { document.getElementById('rxOverlay').classList.remove('open'); }
+
+        function addRxMed() {
+            rxCount++;
+            const id = 'rx-' + rxCount;
+            const block = document.createElement('div');
+            block.className = 'med-block'; block.id = id;
+            const opts = TIMINGS.map(t => `<option${t==='After Breakfast'?' selected':''}>${t}</option>`).join('');
+            
+            block.innerHTML = `
+                <button class="med-remove" onclick="document.getElementById('${id}').remove()">&times;</button>
+                <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
+                    <div>
+                        <label class="rx-label">Medicine</label>
+                        <input class="rx-input m-name" placeholder="Search..." list="l-${id}" oninput="searchMeds(this, '${id}')">
+                        <datalist id="l-${id}"></datalist>
+                    </div>
+                    <div>
+                        <label class="rx-label">Dosage</label>
+                        <input class="rx-input m-dose" placeholder="mg/ml" list="d-${id}">
+                        <datalist id="d-${id}"></datalist>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; margin-top:10px;">
+                    <div><label class="rx-label">Timing</label><select class="rx-input m-timing">${opts}</select></div>
+                    <div><label class="rx-label">Days</label><input class="rx-input m-days" type="number" value="7"></div>
+                    <div><label class="rx-label">Refill</label><input class="rx-input m-refill" type="number" value="3"></div>
+                </div>
+            `;
+            document.getElementById('rxMedBlocks').appendChild(block);
+        }
+
+        let searchTo = null;
+        async function searchMeds(inp, bId) {
+            const q = inp.value.trim();
+            if (q.length < 2) return;
+            clearTimeout(searchTo);
+            searchTo = setTimeout(async () => {
+                const names = await MedicineSearch.searchNames(q);
+                document.getElementById(`l-${bId}`).innerHTML = names.map(n => `<option value="${n}">`).join('');
+                if (names.includes(q)) {
+                    const doses = await MedicineSearch.getStrengths(q);
+                    document.getElementById(`d-${bId}`).innerHTML = doses.map(d => `<option value="${d}">`).join('');
+                }
+            }, 300);
+        }
+
+        async function sendRx() {
+            const meds = [];
+            document.querySelectorAll('.med-block').forEach(b => {
+                const n = b.querySelector('.m-name').value.trim();
+                if (n) meds.push({ 
+                    medicine_name: n, dosage: b.querySelector('.m-dose').value.trim(),
+                    timing: b.querySelector('.m-timing').value, duration_days: b.querySelector('.m-days').value,
+                    refill_reminder_days: b.querySelector('.m-refill').value
+                });
+            });
+
+            if (!meds.length) { showToast('Add a medicine', true); return; }
+            const btn = document.getElementById('rxSubBtn');
+            btn.disabled = true; btn.innerText = 'Sending...';
+
+            try {
+                const dr = document.getElementById('userNameSidebar').innerText.replace('Dr. ', '');
+                const res = await fetch('/api/prescriptions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patient_id: curPatientId, appointment_id: curAptId,
+                        patient_name: curPtName, doctor_name: dr,
+                        notes: document.getElementById('rxNotes').value.trim(),
+                        medicines: meds
+                    })
+                });
+                if ((await res.json()).success) { showToast('Prescription sent!'); closeRx(); }
+                else showToast('Failed to send.', true);
+            } catch (e) { showToast('Error.', true); }
+            btn.disabled = false; btn.innerText = '✓ Send Prescription';
+        }
+
+        function showToast(m, err) {
+            const t = document.getElementById('rxToast');
+            t.innerText = m; t.style.background = err ? '#e74c3c' : '#0F4F95';
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3500);
+        }
+
+        // --- RECORDS LOGIC ---
+        async function openRec(pId, pName) {
+            if (!pId) { showToast('Patient ID missing', true); return; }
+            document.getElementById('recPtLabel').innerText = `Records for: ${pName}`;
+            document.getElementById('recList').innerHTML = '<p style="text-align:center; padding:40px;">Fetching records...</p>';
+            document.getElementById('recOverlay').classList.add('open');
+            
+            try {
+                const res = await fetch(`/api/medical-records/${pId}`);
+                const result = await res.json();
+                if (result.success) renderRecList(result.data);
+                else document.getElementById('recList').innerHTML = '<p style="text-align:center; padding:40px; color:red;">Failed to load records.</p>';
+            } catch (e) { console.error(e); }
+        }
+
+        function closeRec() { document.getElementById('recOverlay').classList.remove('open'); }
+
+        function renderRecList(data) {
+            const container = document.getElementById('recList');
+            if (!data.length) {
+                container.innerHTML = '<p style="text-align:center; padding:40px; color:var(--text-muted);">No uploaded records found for this patient.</p>';
+                return;
+            }
+            container.innerHTML = data.map(r => `
+                <div class="dash-rec-item">
+                    <div>
+                        <p style="font-weight:700; font-size:14px; color:var(--text-main);">${r.file_name}</p>
+                        <p style="font-size:11px; color:var(--text-muted);">${r.category} &bull; ${new Date(r.uploaded_at).toLocaleDateString()}</p>
+                    </div>
+                    <button class="btn-action" style="background:var(--brand-blue); color:white; padding:6px 12px; font-size:11px; width:auto;" onclick="previewFile('${r.id}', '${r.file_name}', '${r.file_type}')">View</button>
+                </div>
+            `).join('');
+        }
+
+        async function previewFile(id, name, type) {
+            document.getElementById('prevOverlay').classList.add('open');
+            document.getElementById('prevFileName').innerText = name;
+            document.getElementById('prevBody').innerHTML = 'Loading...';
+            try {
+                const res = await fetch(`/api/medical-records/signed-url/${id}`);
+                const result = await res.json();
+                if (result.success) {
+                    const url = result.url;
+                    if (['jpg','jpeg','png','webp'].includes(type.toLowerCase())) {
+                        document.getElementById('prevBody').innerHTML = `<img src="${url}" style="max-width:100%; border-radius:12px;">`;
+                    } else if (type.toLowerCase() === 'pdf') {
+                        document.getElementById('prevBody').innerHTML = `<iframe src="${url}" style="width:100%; height:600px; border:none;"></iframe>`;
+                    } else {
+                        document.getElementById('prevBody').innerHTML = `<div style="text-align:center;"><p>Preview not available.</p><a href="${url}" target="_blank" class="btn-action btn-prescribe" style="margin-top:10px; display:inline-block; text-decoration:none;">Download File</a></div>`;
+                    }
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function closePrev() { document.getElementById('prevOverlay').classList.remove('open'); }
+
+        // --- RESPONSIVE SIDEBAR TOGGLE ---
+        const menuBtn = document.getElementById('mobileMenuBtn');
+        const sidebar = document.getElementById('doctorSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        if (menuBtn) {
+            menuBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('open');
+                overlay.classList.toggle('active');
+            });
+        }
+
+        if (overlay) {
+            overlay.addEventListener('click', () => {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('active');
+            });
+        }
+    </script>
+</body>
+</html>

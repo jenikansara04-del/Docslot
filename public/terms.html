@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terms of Service | DocSlot</title>
+<meta name="description" content="DocSlot Terms of Service — Read the terms governing your use of the DocSlot healthcare appointment booking platform.">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+    --brand-blue: #1667C2;
+    --accent-green: #34A853;
+    --bg-light: #F3F8FF;
+    --white: #FFFFFF;
+    --text-main: #102A48;
+    --text-muted: #5A7DAF;
+    --border: rgba(22, 103, 194, 0.1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-light);
+    color: var(--text-main);
+    line-height: 1.7;
+}
+
+/* NAV */
+.topbar {
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+}
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.logo-diamond { width: 32px; height: 32px; background: var(--brand-blue); border-radius: 9px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; }
+.logo-diamond svg { transform: rotate(-45deg); color: white; width: 16px; height: 16px; }
+.logo-text { font-size: 20px; font-weight: 800; color: var(--brand-blue); }
+.back-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--brand-blue); color: white;
+    padding: 10px 20px; border-radius: 10px; border: none;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    text-decoration: none; transition: 0.2s;
+}
+.back-btn:hover { background: #0F4F95; }
+
+/* HERO */
+.hero {
+    background: linear-gradient(135deg, var(--brand-blue) 0%, #0F4F95 60%, #34A853 100%);
+    padding: 80px 40px 60px;
+    text-align: center;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+.hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.hero h1 { font-family: 'Playfair Display', serif; font-size: 48px; margin-bottom: 14px; position: relative; }
+.hero p { font-size: 16px; opacity: 0.85; max-width: 520px; margin: 0 auto 16px; position: relative; }
+.hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+    padding: 8px 18px; border-radius: 30px; font-size: 12px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; position: relative;
+}
+
+/* CONTENT */
+.container { max-width: 860px; margin: 0 auto; padding: 60px 24px 80px; }
+.last-updated {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 24px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; color: var(--text-muted);
+    margin-bottom: 40px;
+    box-shadow: 0 4px 16px rgba(22,103,194,0.06);
+}
+.last-updated svg { color: var(--accent-green); flex-shrink: 0; }
+
+.section {
+    background: white;
+    border-radius: 20px;
+    padding: 36px 40px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 20px rgba(22,103,194,0.05);
+    transition: 0.3s;
+}
+.section:hover { box-shadow: 0 8px 30px rgba(22,103,194,0.1); transform: translateY(-2px); }
+.section-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px;
+    background: #EAF4FF; border-radius: 10px;
+    color: var(--brand-blue); font-size: 13px; font-weight: 800;
+    margin-bottom: 14px;
+}
+.section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; color: var(--brand-blue);
+    margin-bottom: 14px;
+}
+.section p { font-size: 15px; color: #3a5a7a; margin-bottom: 12px; }
+.section p:last-child { margin-bottom: 0; }
+.section ul { padding-left: 20px; margin-bottom: 12px; }
+.section ul li { font-size: 15px; color: #3a5a7a; margin-bottom: 8px; }
+
+.highlight-box {
+    background: linear-gradient(135deg, #EAF4FF, #F0FFF5);
+    border: 1px solid rgba(22,103,194,0.15);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-size: 14px; color: var(--text-muted);
+}
+.highlight-box strong { color: var(--brand-blue); }
+
+/* TABLE OF CONTENTS */
+.toc {
+    background: white; border-radius: 20px; padding: 30px 36px;
+    border: 1px solid var(--border); margin-bottom: 30px;
+    box-shadow: 0 4px 20px rgba(22,103,194,0.05);
+}
+.toc h3 { font-size: 13px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 16px; }
+.toc ul { list-style: none; padding: 0; columns: 2; gap: 8px; }
+.toc ul li a { font-size: 14px; color: var(--brand-blue); text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.toc ul li a:hover { color: var(--accent-green); }
+.toc ul li a::before { content: '→'; font-size: 11px; opacity: 0.6; }
+
+/* FOOTER */
+.doc-footer {
+    background: var(--brand-blue);
+    color: white;
+    text-align: center;
+    padding: 30px;
+    font-size: 14px;
+}
+.doc-footer a { color: rgba(255,255,255,0.75); text-decoration: none; margin: 0 12px; font-weight: 600; }
+.doc-footer a:hover { color: var(--accent-green); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<nav class="topbar">
+    <a href="/index.html" class="logo">
+        <div class="logo-diamond">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <span class="logo-text">DocSlot</span>
+    </a>
+    <a href="/sign-in_sign-up.html" class="back-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Go Back
+    </a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+    <div class="hero-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        Legal Document
+    </div>
+    <h1>Terms of Service</h1>
+    <p>Please read these terms carefully before using our healthcare appointment platform.</p>
+</div>
+
+<!-- CONTENT -->
+<div class="container">
+    <div class="last-updated">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Last updated: <strong>April 17, 2026</strong> &nbsp;·&nbsp; These terms apply to all DocSlot users.
+    </div>
+
+    <!-- TOC -->
+    <div class="toc">
+        <h3>Contents</h3>
+        <ul>
+            <li><a href="#s1">Acceptance of Terms</a></li>
+            <li><a href="#s2">Use of Services</a></li>
+            <li><a href="#s3">Account Responsibility</a></li>
+            <li><a href="#s4">Appointments & Bookings</a></li>
+            <li><a href="#s5">Medical Disclaimer</a></li>
+            <li><a href="#s6">Intellectual Property</a></li>
+            <li><a href="#s7">Termination</a></li>
+            <li><a href="#s8">Governing Law</a></li>
+        </ul>
+    </div>
+
+    <!-- SECTIONS -->
+    <div class="section" id="s1">
+        <div class="section-num">1</div>
+        <h2>Acceptance of Terms</h2>
+        <p>By accessing or using DocSlot ("the Platform"), you agree to be bound by these Terms of Service and all applicable laws and regulations. If you do not agree with any of these terms, you are prohibited from using or accessing this platform.</p>
+        <p>These Terms of Service apply to all visitors, users, patients, doctors, and others who access or use the service.</p>
+        <div class="highlight-box">
+            <strong>Note:</strong> By creating an account on DocSlot, you confirm that you are at least 18 years of age and have the legal capacity to enter into these terms.
+        </div>
+    </div>
+
+    <div class="section" id="s2">
+        <div class="section-num">2</div>
+        <h2>Use of Services</h2>
+        <p>DocSlot provides an online appointment booking platform connecting patients with licensed healthcare professionals. You agree to use the platform only for lawful purposes and in a way that does not infringe the rights of others or restrict their use.</p>
+        <p>You must not:</p>
+        <ul>
+            <li>Use the platform to book appointments on behalf of another person without their consent</li>
+            <li>Provide false, misleading, or inaccurate information during registration</li>
+            <li>Attempt to gain unauthorized access to any part of the platform</li>
+            <li>Use automated scripts or bots to interact with the platform</li>
+            <li>Engage in any conduct that could damage, disable, or impair the platform</li>
+        </ul>
+    </div>
+
+    <div class="section" id="s3">
+        <div class="section-num">3</div>
+        <h2>Account Responsibility</h2>
+        <p>You are responsible for maintaining the confidentiality of your account credentials, including your password. Any activity that occurs under your account is your responsibility.</p>
+        <p>You agree to notify DocSlot immediately if you suspect any unauthorized use of your account. DocSlot will not be liable for any loss or damage arising from your failure to comply with this security obligation.</p>
+        <div class="highlight-box">
+            <strong>Tip:</strong> Use a strong, unique password and enable any available security features on your account to keep your medical booking history secure.
+        </div>
+    </div>
+
+    <div class="section" id="s4">
+        <div class="section-num">4</div>
+        <h2>Appointments & Bookings</h2>
+        <p>DocSlot acts as an intermediary platform between patients and healthcare providers. We do not provide medical services directly.</p>
+        <ul>
+            <li>Appointment availability is subject to the doctor's schedule maintained on the platform</li>
+            <li>Cancellations must be made at least 24 hours in advance to avoid any applicable fees</li>
+            <li>DocSlot is not responsible for delays or cancellations caused by the healthcare provider</li>
+            <li>Only one appointment per patient per doctor per day is permitted to ensure fair access</li>
+            <li>Confirmed appointments will trigger a WhatsApp or email reminder the day before the scheduled visit</li>
+        </ul>
+    </div>
+
+    <div class="section" id="s5">
+        <div class="section-num">5</div>
+        <h2>Medical Disclaimer</h2>
+        <p>DocSlot is a technology platform and does not provide medical advice, diagnosis, or treatment. All medical decisions should be made in consultation with a qualified healthcare professional.</p>
+        <div class="highlight-box">
+            <strong>Important:</strong> If you are experiencing a medical emergency, please call your local emergency services immediately. Do not use DocSlot to seek emergency care.
+        </div>
+        <p>The information available on this platform is provided for general informational purposes only and is not a substitute for professional medical advice.</p>
+    </div>
+
+    <div class="section" id="s6">
+        <div class="section-num">6</div>
+        <h2>Intellectual Property</h2>
+        <p>The DocSlot name, logo, platform design, source code, and all associated content are the exclusive intellectual property of DocSlot and its licensors. All rights are reserved.</p>
+        <p>You may not reproduce, distribute, modify, or create derivative works of any content from this platform without prior written consent from DocSlot.</p>
+    </div>
+
+    <div class="section" id="s7">
+        <div class="section-num">7</div>
+        <h2>Termination</h2>
+        <p>DocSlot reserves the right to suspend or terminate your account at our sole discretion, without notice, for conduct that we believe violates these Terms of Service or is harmful to other users, DocSlot, or third parties.</p>
+        <p>Upon termination, your right to use the Platform will immediately cease. All provisions of these Terms that by their nature should survive termination will remain in effect.</p>
+    </div>
+
+    <div class="section" id="s8">
+        <div class="section-num">8</div>
+        <h2>Governing Law & Contact</h2>
+        <p>These Terms shall be governed by and construed in accordance with the laws of India, without regard to its conflict of law provisions.</p>
+        <p>If you have any questions about these Terms of Service, please contact us:</p>
+        <ul>
+            <li><strong>Email:</strong> legal@docslot.in</li>
+            <li><strong>Platform:</strong> DocSlot Healthcare Technology</li>
+            <li><strong>Address:</strong> India</li>
+        </ul>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="doc-footer">
+    <p style="margin-bottom: 12px;">© 2026 DocSlot. All rights reserved.</p>
+    <a href="/terms.html">Terms of Service</a>
+    <a href="/privacy.html">Privacy Policy</a>
+    <a href="/index.html">Home</a>
+    <a href="/sign-in_sign-up.html">Sign In</a>
+</footer>
+
+</body>
+</html>

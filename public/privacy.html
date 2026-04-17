@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Policy | DocSlot</title>
+<meta name="description" content="DocSlot Privacy Policy — Learn how we collect, use, and protect your personal health information.">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+    --brand-blue: #1667C2;
+    --accent-green: #34A853;
+    --bg-light: #F3F8FF;
+    --white: #FFFFFF;
+    --text-main: #102A48;
+    --text-muted: #5A7DAF;
+    --border: rgba(22, 103, 194, 0.1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-light);
+    color: var(--text-main);
+    line-height: 1.7;
+}
+
+/* NAV */
+.topbar {
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+}
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.logo-diamond { width: 32px; height: 32px; background: var(--brand-blue); border-radius: 9px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; }
+.logo-diamond svg { transform: rotate(-45deg); color: white; width: 16px; height: 16px; }
+.logo-text { font-size: 20px; font-weight: 800; color: var(--brand-blue); }
+.back-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--accent-green); color: white;
+    padding: 10px 20px; border-radius: 10px; border: none;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    text-decoration: none; transition: 0.2s;
+}
+.back-btn:hover { background: #2d9447; }
+
+/* HERO */
+.hero {
+    background: linear-gradient(135deg, #34A853 0%, #1a7a35 40%, #1667C2 100%);
+    padding: 80px 40px 60px;
+    text-align: center;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+.hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+    padding: 8px 18px; border-radius: 30px; font-size: 12px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; position: relative;
+    margin-bottom: 20px;
+}
+.hero h1 { font-family: 'Playfair Display', serif; font-size: 48px; margin-bottom: 14px; position: relative; }
+.hero p { font-size: 16px; opacity: 0.85; max-width: 520px; margin: 0 auto; position: relative; }
+
+/* CONTENT */
+.container { max-width: 860px; margin: 0 auto; padding: 60px 24px 80px; }
+
+.summary-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 16px; margin-bottom: 36px;
+}
+.summary-card {
+    background: white; border-radius: 16px;
+    padding: 22px 20px; text-align: center;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(22,103,194,0.06);
+}
+.summary-card .icon {
+    width: 46px; height: 46px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+}
+.summary-card h4 { font-size: 13px; font-weight: 800; color: var(--brand-blue); margin-bottom: 6px; }
+.summary-card p { font-size: 12px; color: var(--text-muted); }
+
+.last-updated {
+    background: white; border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 24px; display: flex; align-items: center; gap: 10px;
+    font-size: 13px; color: var(--text-muted); margin-bottom: 30px;
+    box-shadow: 0 4px 16px rgba(22,103,194,0.06);
+}
+.last-updated svg { color: var(--accent-green); flex-shrink: 0; }
+
+.section {
+    background: white; border-radius: 20px; padding: 36px 40px;
+    margin-bottom: 20px; border: 1px solid var(--border);
+    box-shadow: 0 4px 20px rgba(22,103,194,0.05); transition: 0.3s;
+}
+.section:hover { box-shadow: 0 8px 30px rgba(22,103,194,0.1); transform: translateY(-2px); }
+.section-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, #EAF4FF, #F0FFF5); border-radius: 10px;
+    color: var(--accent-green); font-size: 13px; font-weight: 800; margin-bottom: 14px;
+}
+.section h2 { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--brand-blue); margin-bottom: 14px; }
+.section p { font-size: 15px; color: #3a5a7a; margin-bottom: 12px; }
+.section p:last-child { margin-bottom: 0; }
+.section ul { padding-left: 20px; margin-bottom: 12px; }
+.section ul li { font-size: 15px; color: #3a5a7a; margin-bottom: 8px; }
+
+.highlight-box {
+    background: linear-gradient(135deg, #F0FFF5, #EAF4FF);
+    border: 1px solid rgba(52,168,83,0.2);
+    border-left: 4px solid var(--accent-green);
+    border-radius: 0 12px 12px 0;
+    padding: 16px 20px; margin: 16px 0;
+    font-size: 14px; color: var(--text-muted);
+}
+.highlight-box strong { color: var(--accent-green); }
+
+.data-table {
+    width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px;
+}
+.data-table th {
+    background: #EAF4FF; color: var(--brand-blue);
+    padding: 12px 16px; text-align: left; font-weight: 800; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+}
+.data-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); color: #3a5a7a; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: #F7FAFE; }
+
+/* FOOTER */
+.doc-footer {
+    background: var(--brand-blue); color: white;
+    text-align: center; padding: 30px; font-size: 14px;
+}
+.doc-footer a { color: rgba(255,255,255,0.75); text-decoration: none; margin: 0 12px; font-weight: 600; }
+.doc-footer a:hover { color: var(--accent-green); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<nav class="topbar">
+    <a href="/index.html" class="logo">
+        <div class="logo-diamond">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <span class="logo-text">DocSlot</span>
+    </a>
+    <a href="/sign-in_sign-up.html" class="back-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Go Back
+    </a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+    <div class="hero-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Privacy Protected
+    </div>
+    <h1>Privacy Policy</h1>
+    <p>Your health data is sacred to us. Here's exactly how we collect, use, and protect it.</p>
+</div>
+
+<!-- CONTENT -->
+<div class="container">
+
+    <!-- Quick Summary Cards -->
+    <div class="summary-cards">
+        <div class="summary-card">
+            <div class="icon" style="background:#EAF4FF;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1667C2" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <h4>No Data Selling</h4>
+            <p>We never sell your personal health information to third parties</p>
+        </div>
+        <div class="summary-card">
+            <div class="icon" style="background:#F0FFF5;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#34A853" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h4>Encrypted Storage</h4>
+            <p>All data is securely encrypted using Supabase with row-level security</p>
+        </div>
+        <div class="summary-card">
+            <div class="icon" style="background:#EAF4FF;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1667C2" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </div>
+            <h4>Your Control</h4>
+            <p>You can request to view, update, or delete your data at any time</p>
+        </div>
+    </div>
+
+    <div class="last-updated">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Last updated: <strong>April 17, 2026</strong> &nbsp;·&nbsp; This policy applies to all DocSlot users worldwide.
+    </div>
+
+    <div class="section">
+        <div class="section-num">1</div>
+        <h2>What Information We Collect</h2>
+        <p>When you create an account or use DocSlot, we collect the following types of information:</p>
+        <table class="data-table">
+            <thead>
+                <tr><th>Data Type</th><th>What We Collect</th><th>Why</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Identity</strong></td><td>Full name, email, phone number</td><td>Account creation & communication</td></tr>
+                <tr><td><strong>Medical Role</strong></td><td>Patient or Doctor designation</td><td>Tailoring your experience</td></tr>
+                <tr><td><strong>Appointments</strong></td><td>Booked dates, doctor names, slots</td><td>Service delivery & reminders</td></tr>
+                <tr><td><strong>Doctor Profile</strong></td><td>Specialty, registration no., clinic info</td><td>Displaying your professional profile</td></tr>
+                <tr><td><strong>Authentication</strong></td><td>Hashed password or Google OAuth token</td><td>Secure login</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-num">2</div>
+        <h2>How We Use Your Information</h2>
+        <p>We use the information we collect to:</p>
+        <ul>
+            <li>Create and manage your DocSlot account securely</li>
+            <li>Display your appointments and allow booking management</li>
+            <li>Send WhatsApp and email reminders for upcoming appointments</li>
+            <li>Allow doctors to view their scheduled patients on their dashboard</li>
+            <li>Improve platform performance, reliability, and user experience</li>
+            <li>Respond to support requests and technical issues</li>
+        </ul>
+        <div class="highlight-box">
+            <strong>We Do Not:</strong> sell, rent, or share your personal information with advertisers, data brokers, or any third parties for commercial purposes.
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-num">3</div>
+        <h2>How We Protect Your Data</h2>
+        <p>DocSlot is built on <strong>Supabase</strong>, a secure backend-as-a-service platform that uses:</p>
+        <ul>
+            <li>Row-Level Security (RLS) — ensuring each user can only access their own data</li>
+            <li>AES-256 encryption for data at rest</li>
+            <li>TLS/HTTPS encryption for data in transit</li>
+            <li>Supabase Auth with industry-standard password hashing (bcrypt)</li>
+        </ul>
+        <div class="highlight-box">
+            <strong>Important:</strong> While we use industry-standard security measures, no method of internet transmission is 100% secure. We encourage you to use strong, unique passwords.
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-num">4</div>
+        <h2>Google OAuth Sign-In</h2>
+        <p>If you choose to sign in with Google, DocSlot receives limited profile information from Google including your name, email address, and profile picture as permitted by Google's OAuth scopes.</p>
+        <p>We do not receive or store your Google password. You can revoke DocSlot's access to your Google account at any time through your <a href="https://myaccount.google.com/permissions" target="_blank" style="color:var(--accent-green); font-weight:700;">Google Account settings</a>.</p>
+    </div>
+
+    <div class="section">
+        <div class="section-num">5</div>
+        <h2>Appointment Reminders</h2>
+        <p>DocSlot sends automated reminder notifications via:</p>
+        <ul>
+            <li><strong>WhatsApp:</strong> A courtesy reminder is sent to your registered phone number the day before your appointment</li>
+            <li><strong>Email:</strong> A confirmation email is sent upon appointment creation</li>
+        </ul>
+        <p>You can opt out of these communications by contacting us at the email below. Note that essential account notifications (e.g., password reset emails) cannot be opted out of.</p>
+    </div>
+
+    <div class="section">
+        <div class="section-num">6</div>
+        <h2>Data Retention</h2>
+        <p>We retain your personal data for as long as your account is active or as needed to provide you with services. If you delete your account, we will make reasonable efforts to delete your personal information within 30 days, except where retention is required by law.</p>
+        <p>Appointment history may be retained in anonymized form for service improvement purposes.</p>
+    </div>
+
+    <div class="section">
+        <div class="section-num">7</div>
+        <h2>Your Rights</h2>
+        <p>Depending on your location, you may have the following rights regarding your personal data:</p>
+        <ul>
+            <li><strong>Access:</strong> Request a copy of the personal data we hold about you</li>
+            <li><strong>Correction:</strong> Request correction of any inaccurate information</li>
+            <li><strong>Deletion:</strong> Request deletion of your personal data ("Right to be Forgotten")</li>
+            <li><strong>Portability:</strong> Request your data in a structured, machine-readable format</li>
+            <li><strong>Objection:</strong> Object to certain types of data processing</li>
+        </ul>
+        <p>To exercise any of these rights, contact us at <strong>privacy@docslot.in</strong>.</p>
+    </div>
+
+    <div class="section">
+        <div class="section-num">8</div>
+        <h2>Changes to This Policy & Contact</h2>
+        <p>We may update this Privacy Policy from time to time. We will notify you of significant changes by posting a notice on the platform or sending an email to your registered address.</p>
+        <p>If you have any questions about this Privacy Policy, please contact us:</p>
+        <ul>
+            <li><strong>Email:</strong> privacy@docslot.in</li>
+            <li><strong>Platform:</strong> DocSlot Healthcare Technology</li>
+            <li><strong>Response Time:</strong> Within 5 business days</li>
+        </ul>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="doc-footer">
+    <p style="margin-bottom: 12px;">© 2026 DocSlot. All rights reserved.</p>
+    <a href="/terms.html">Terms of Service</a>
+    <a href="/privacy.html">Privacy Policy</a>
+    <a href="/index.html">Home</a>
+    <a href="/sign-in_sign-up.html">Sign In</a>
+</footer>
+
+</body>
+</html>

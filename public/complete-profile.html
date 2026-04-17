@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Your Profile | DocSlot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal-brand: #1B8378;
+            --mint-action: #2BB673;
+            --bg-light: #F4F9F7;
+            --dark-surface: #1E3A34;
+            --text-main: #1E3A34;
+            --text-muted: #7A958E;
+            --white: #FFFFFF;
+            --border: #E5EFED;
+            --shadow: 0 10px 30px rgba(27, 131, 120, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            padding: 40px 50px;
+            border-radius: 40px;
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 40px 100px rgba(27, 131, 120, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo-diamond {
+            background: var(--teal-brand);
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            transform: rotate(45deg);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 20px auto;
+        }
+        .heart-icon { width: 22px; height: 22px; transform: rotate(-45deg); color: white; }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px;
+            color: var(--teal-brand);
+            margin-bottom: 6px;
+        }
+
+        .progress-tag {
+            background: rgba(27, 131, 120, 0.1);
+            color: var(--teal-brand);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+
+        /* Multi-step Form Styling */
+        .form-step {
+            display: none;
+            text-align: left;
+            animation: slideUp 0.4s ease-out;
+        }
+        .form-step.active {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--dark-surface);
+            margin-bottom: 6px;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            font-size: 14px;
+            background: #FAFCFB;
+            transition: 0.3s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--teal-brand);
+            background: var(--white);
+            box-shadow: 0 0 0 4px rgba(27, 131, 120, 0.05);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--teal-brand);
+            color: white;
+        }
+        .btn-primary:hover {
+            background: var(--dark-surface);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(27, 131, 120, 0.2);
+        }
+
+        .btn-secondary {
+            background: #E5EFED;
+            color: var(--teal-brand);
+        }
+
+        .toast {
+            position: fixed; top: 30px; left: 50%; transform: translateX(-50%);
+            background: #333; color: white; padding: 12px 24px; border-radius: 30px;
+            font-size: 14px; font-weight: 600; z-index: 10000; display: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="toast" class="toast"></div>
+
+    <div class="container">
+        <div class="logo-diamond">
+            <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <h1>Almost there!</h1>
+        <div class="progress-tag" id="stepTag">Step 1 of 3</div>
+
+        <form id="completeProfileForm">
+            <!-- STEP 1: Basic Identity -->
+            <div class="form-step active" id="step1">
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <input type="text" id="nameInput" placeholder="Dr. John Smith" required
+                        oninput="this.value = this.value.toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase())">
+                </div>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>I am a...</label>
+                        <select id="roleSelect" required>
+                            <option value="doctor">Doctor</option>
+                            <option value="patient">Patient</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Phone Number</label>
+                        <input type="tel" id="phoneInput" placeholder="10 Digits" required maxlength="10"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-primary" onclick="nextStep()">Continue →</button>
+                </div>
+            </div>
+
+            <!-- STEP 2: Professional Details (Doctor Only) -->
+            <div class="form-step" id="step2">
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Gender</label>
+                        <select id="genderSelect">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Specialty</label>
+                        <select id="specialtySelect">
+                            <option value="General Physician">General Physician</option>
+                            <option value="Cardiology">Cardiology</option>
+                            <option value="Dermatology">Dermatology</option>
+                            <option value="Gynecology">Gynecology</option>
+                            <option value="Neurology">Neurology</option>
+                            <option value="Orthopedics">Orthopedics</option>
+                            <option value="Pediatrics">Pediatrics</option>
+                            <option value="Psychiatry">Psychiatry</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>State Medical Council</label>
+                    <select id="docCouncil">
+                        <option value="Delhi Medical Council">Delhi Medical Council</option>
+                        <option value="Maharashtra Medical Council">Maharashtra Medical Council</option>
+                        <option value="Karnataka Medical Council">Karnataka Medical Council</option>
+                        <option value="Tamil Nadu Medical Council">Tamil Nadu Medical Council</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Reg. #</label>
+                        <input type="text" id="docReg" placeholder="ABC12345">
+                    </div>
+                    <div class="input-group">
+                        <label>Reg. Year</label>
+                        <input type="number" id="docYear" placeholder="YYYY">
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()">← Back</button>
+                    <button type="button" class="btn btn-primary" onclick="nextStep()">Next Details →</button>
+                </div>
+            </div>
+
+            <!-- STEP 3: Clinic Info (Doctor Only) -->
+            <div class="form-step" id="step3">
+                <div class="input-group">
+                    <label>Clinic / Hospital Name</label>
+                    <input type="text" id="docClinicName" placeholder="e.g. City Care Hospital">
+                </div>
+                <div class="input-group">
+                    <label>Clinic Address</label>
+                    <input type="text" id="docAddress" placeholder="123 Health St, Sector 4">
+                </div>
+                <div class="input-group">
+                    <label>Pin Code</label>
+                    <input type="text" id="docPinCode" placeholder="110001" maxlength="6"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()">← Back</button>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">Finalize Profile 🎉</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        let currentStep = 1;
+
+        function showToast(msg, isError = false) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.background = isError ? '#ef4444' : '#1B8378';
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 3000);
+        }
+
+        function updateStepTag() {
+            const role = document.getElementById('roleSelect').value;
+            const tag = document.getElementById('stepTag');
+            const max = role === 'doctor' ? 3 : 1;
+            tag.innerText = `Step ${currentStep} of ${max}`;
+            if (role === 'patient') tag.style.display = 'none';
+            else tag.style.display = 'inline-block';
+        }
+
+        function nextStep() {
+            const role = document.getElementById('roleSelect').value;
+            
+            // Basic Val
+            if (currentStep === 1) {
+                const name = document.getElementById('nameInput').value;
+                const phone = document.getElementById('phoneInput').value;
+                if (!name || phone.length < 10) {
+                    showToast("Please enter valid name and 10-digit phone", true);
+                    return;
+                }
+                if (role === 'patient') {
+                    // Logic handled in submit, but we can just trigger submit here
+                    document.getElementById('completeProfileForm').dispatchEvent(new Event('submit'));
+                    return;
+                }
+                currentStep = 2;
+            } else if (currentStep === 2) {
+                currentStep = 3;
+            }
+
+            renderStep();
+        }
+
+        function prevStep() {
+            if (currentStep > 1) currentStep--;
+            renderStep();
+        }
+
+        function renderStep() {
+            document.querySelectorAll('.form-step').forEach((s, idx) => {
+                s.classList.toggle('active', (idx + 1) === currentStep);
+            });
+            updateStepTag();
+        }
+
+        document.getElementById('roleSelect').onchange = updateStepTag;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                const sessionData = localStorage.getItem('docslot_session');
+                if (sessionData) {
+                    const session = JSON.parse(sessionData);
+                    const user = session.user || session;
+                    if (user.user_metadata && user.user_metadata.full_name) {
+                        document.getElementById('nameInput').value = user.user_metadata.full_name;
+                    }
+                }
+            } catch (e) {}
+            updateStepTag();
+        });
+
+        document.getElementById('completeProfileForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const originalText = btn.innerText;
+            btn.innerText = "Saving Profile...";
+            btn.disabled = true;
+
+            const sessionData = localStorage.getItem('docslot_session');
+            if (!sessionData) {
+                showToast("Session lost, please login again", true);
+                window.location.href = 'sign-in_sign-up.html';
+                return;
+            }
+
+            const session = JSON.parse(sessionData);
+            const user = session.user || session;
+
+            const payload = {
+                id: user.id,
+                full_name: document.getElementById('nameInput').value,
+                email: user.email,
+                role: document.getElementById('roleSelect').value,
+                phone_number: document.getElementById('phoneInput').value,
+                // Doctor Fields
+                gender: document.getElementById('genderSelect').value,
+                specialty: document.getElementById('specialtySelect').value,
+                state_medical_council: document.getElementById('docCouncil').value,
+                registration_number: document.getElementById('docReg').value,
+                year_of_registration: document.getElementById('docYear').value,
+                clinic_name: document.getElementById('docClinicName').value,
+                clinic_address: document.getElementById('docAddress').value,
+                pin_code: document.getElementById('docPinCode').value
+            };
+
+            try {
+                const res = await fetch('/api/complete-profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+                if (result.success) {
+                    localStorage.setItem('docslot_profile', JSON.stringify({
+                        id: payload.id,
+                        full_name: payload.full_name,
+                        role: payload.role,
+                        phone_number: payload.phone_number,
+                        email: payload.email
+                    }));
+                    showToast("Profile completed! Redirecting...");
+                    setTimeout(() => window.location.href = 'index.html', 1500);
+                } else {
+                    showToast(result.error, true);
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                showToast("Network error occurred", true);
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        };
+    </script>
+</body>
+</html>

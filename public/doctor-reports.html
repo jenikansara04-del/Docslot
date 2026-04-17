@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Reports | DocSlot</title>
+    <script src="auth-guard.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="responsive-doctor.css">
+    <style>
+        :root {
+            --brand-blue: #1667C2;
+            --accent-green: #34A853;
+            --bg-light: #F3F8FF;
+            --dark-surface: #0F4F95;
+            --text-main: #102A48;
+            --text-muted: #5A7DAF;
+            --white: #FFFFFF;
+            --border: rgba(22, 103, 194, 0.15);
+            --shadow: 0 16px 40px rgba(22, 103, 194, 0.12);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-light); color: var(--text-main); min-height: 100vh; }
+        .sidebar { width: 280px; background: var(--white); border-right: 1px solid var(--border); padding: 40px 24px; display: flex; flex-direction: column; overflow-y: auto; }
+        .logo-container { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; text-decoration: none; }
+        .logo-diamond { background: var(--brand-blue); width: 36px; height: 36px; border-radius: 10px; transform: rotate(45deg); display: grid; place-items: center; }
+        .logo-heart { width: 16px; height: 16px; transform: rotate(-45deg); color: var(--white); }
+        .logo-text { font-size: 22px; font-weight: 800; color: var(--brand-blue); }
+        .nav-links { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .nav-item { text-decoration: none; color: var(--text-muted); font-weight: 600; font-size: 14px; padding: 14px 18px; border-radius: 14px; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
+        .nav-item:hover, .nav-item.active { background: rgba(22, 103, 194, 0.08); color: var(--brand-blue); }
+        .user-profile-card { margin-top: auto; padding: 18px; background: #EAF4FF; border-radius: 20px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); }
+        .avatar { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; }
+        .main-content { padding: 40px 50px; }
+        header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px; margin-bottom: 30px; }
+        .page-title h1 { font-family: 'Playfair Display', serif; font-size: 36px; margin-bottom: 8px; }
+        .page-title p { color: var(--text-muted); font-size: 15px; line-height: 1.8; }
+        .search-bar { display: flex; gap: 10px; flex: 1; max-width: 400px; }
+        .search-input { flex: 1; padding: 12px 18px; border-radius: 14px; border: 1px solid var(--border); outline: none; font-family: inherit; font-size: 14px; }
+        .btn-primary { padding: 14px 22px; border: none; border-radius: 14px; background: var(--brand-blue); color: white; cursor: pointer; font-weight: 700; transition: 0.2s; }
+        .btn-primary:hover { background: #0f3f7f; }
+        .report-grid { display: grid; grid-template-columns: 1.6fr 0.9fr; gap: 24px; margin-bottom: 30px; }
+        .panel { background: var(--white); border-radius: 28px; box-shadow: var(--shadow); border: 1px solid rgba(22,103,194,0.08); padding: 26px; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .panel-header h2 { font-size: 22px; margin: 0; }
+        .panel-header small { color: var(--text-muted); }
+        .report-list { display: grid; gap: 14px; }
+        
+        .patient-folder { margin-bottom: 10px; border-radius: 22px; border: 1px solid rgba(22,103,194,0.08); overflow: hidden; background: var(--white); box-shadow: 0 4px 15px rgba(22,103,194,0.04); }
+        .folder-header { padding: 20px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #f9fbff; transition: 0.2s; }
+        .folder-header:hover { background: #f0f6ff; }
+        .folder-header h3 { font-size: 17px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 12px; }
+        .folder-content { display: none; padding: 15px 24px; border-top: 1px solid rgba(22,103,194,0.05); background: var(--white); animation: fadeIn 0.3s ease; }
+        .folder-content.active { display: grid; gap: 12px; }
+
+        .report-item { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding: 20px 22px; border-radius: 22px; background: #f9fbff; border: 1px solid rgba(22,103,194,0.08); align-items: center; }
+        .report-main { display: grid; gap: 8px; }
+        .report-title { font-size: 16px; font-weight: 700; }
+        .report-meta { color: var(--text-muted); font-size: 13px; }
+        .status-chip { padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 800; text-transform: uppercase; display: inline-block; }
+        .status-confirmed { background: rgba(52,168,83,0.1); color: var(--accent-green); }
+        .status-in-progress { background: rgba(241, 196, 15, 0.12); color: #F1C40F; border: 1px solid rgba(241, 196, 15, 0.2); }
+        .status-completed { background: rgba(52, 168, 83, 0.08); color: var(--accent-green); text-decoration: line-through; }
+        .status-cancelled { background: rgba(231, 76, 60, 0.1); color: #e74c3c; border: 1px dashed rgba(231, 76, 60, 0.3); }
+
+        .status-pill { padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; }
+        .status-new { background: rgba(22,103,194,0.12); color: var(--brand-blue); }
+        .status-reviewed { background: rgba(52,168,83,0.12); color: var(--accent-green); }
+        .status-awaiting { background: rgba(255,193,7,0.15); color: #B8860B; }
+        .summary-cards { display: grid; gap: 20px; }
+        .summary-card { background: #f6fbff; padding: 20px 22px; border-radius: 22px; border: 1px dashed rgba(22,103,194,0.18); }
+        .summary-card h3 { font-size: 16px; margin-bottom: 10px; }
+        .summary-card p { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        /* Existing basic media query removed as it's now handled by responsive-doctor.css */
+    </style>
+</head>
+<body>
+    <div class="doc-mobile-header">
+        <div class="logo-brand" style="display:flex; align-items:center; gap:10px;">
+            <div class="logo-diamond" style="width:30px; height:30px;"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+            <span class="logo-text" style="font-size:18px;">DocSlot</span>
+        </div>
+        <button class="hamburger-btn" id="mobileMenuBtn">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <script src="/theme.js"></script>
+    <aside class="sidebar" id="doctorSidebar">
+        <a href="doctor-dashboard.html" class="logo-container">
+            <div class="logo-diamond"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+            <span class="logo-text">DocSlot</span>
+        </a>
+        <nav class="nav-links">
+            <a href="doctor-dashboard.html" class="nav-item"><span>&#128202;</span> Dashboard</a>
+            <a href="doctor-appointments.html" class="nav-item"><span>&#128197;</span> Appointments</a>
+            <a href="doctor-patients.html" class="nav-item"><span>&#128100;</span> Patients</a>
+            <a href="doctor-reports.html" class="nav-item active"><span>&#128203;</span> Reports</a>
+        </nav>
+        <div class="user-profile-card">
+            <img id="userAvatar" src="https://ui-avatars.com/api/?name=Doctor&background=1667C2&color=fff" class="avatar" alt="Doctor">
+            <div>
+                <p id="userNameSidebar" style="font-size: 14px; font-weight: 700;">Dr. Name</p>
+                <p style="font-size: 11px; color: var(--text-muted);">Cardiology Specialist</p>
+            </div>
+        </div>
+    </aside>
+    <main class="main-content">
+        <header>
+            <div class="page-title">
+                <h1>Clinical Reports</h1>
+                <p>View patient documents, lab summaries, and urgent review files from across your practice.</p>
+            </div>
+            <div class="search-bar">
+                <input type="text" placeholder="Search by patient..." class="search-input" id="reportSearch">
+                <button class="btn-primary" style="padding: 12px 20px;" onclick="handleSearch()">Search</button>
+            </div>
+            <button class="btn-primary">Upload Report</button>
+        </header>
+        <div class="report-grid">
+            <section class="panel">
+                <div class="panel-header"><div><h2>Latest Reports</h2><small>Most recent clinical documents</small></div></div>
+                <div class="report-list" id="reportList"></div>
+            </section>
+            <aside class="summary-cards">
+                <div class="summary-card"><h3>Reports waiting review</h3><p>12 reports need a clinical review from your team.</p></div>
+                <div class="summary-card"><h3>Critical alerts</h3><p>3 reports flagged with high-priority results.</p></div>
+                <div class="summary-card"><h3>Completed this week</h3><p>24 reports were reviewed and signed off.</p></div>
+            </aside>
+        </div>
+    </main>
+    <script>
+        let allPatients = [];
+        document.addEventListener('DOMContentLoaded', () => {
+            const profileData = localStorage.getItem('docslot_profile');
+            const sessionData = localStorage.getItem('docslot_session');
+            const profile = profileData ? JSON.parse(profileData) : {};
+            const session = sessionData ? JSON.parse(sessionData) : null;
+            const doctorName = profile.full_name || (session && session.user ? session.user.email.split('@')[0] : 'Doctor');
+            const displayName = doctorName.startsWith('Dr.') ? doctorName : `Dr. ${doctorName}`;
+            document.getElementById('userNameSidebar').innerText = displayName;
+            document.getElementById('userAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=1667C2&color=fff`;
+            
+            loadDoctorData(displayName);
+        });
+
+        async function loadDoctorData(doctorName) {
+            try {
+                const response = await fetch(`/api/doctor-patients?doctor_name=${encodeURIComponent(doctorName)}`);
+                const result = await response.json();
+                if (result.success) {
+                    allPatients = result.data;
+                    renderReports(allPatients);
+                }
+            } catch (err) {
+                console.error("Failed to load reports:", err);
+            }
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('reportSearch').value.toLowerCase();
+            const filtered = allPatients.filter(p => p.name.toLowerCase().includes(query));
+            renderReports(filtered);
+        }
+
+        function renderReports(patients) {
+            const container = document.getElementById('reportList');
+            if (patients.length === 0) { container.innerHTML = '<p style="text-align:center; padding: 20px;">No patients found.</p>'; return; }
+
+            container.innerHTML = patients.map(patient => {
+                return `
+                    <div class="patient-folder">
+                        <div class="folder-header" onclick="toggleFolder(this)">
+                            <h3>📂 ${patient.name}</h3>
+                            <span class="status-pill status-new" style="background: var(--brand-blue); color: white;">${patient.history.length} Consultation Summaries</span>
+                        </div>
+                        <div class="folder-content">
+                            ${patient.history.map(record => `
+                                <div class="report-item">
+                                    <div class="report-main">
+                                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:5px;">
+                                            <span class="report-title">Consultation: ${record.purpose}</span>
+                                            <span class="status-chip status-${(record.status || 'Confirmed').toLowerCase().replace(' ', '-')}">${record.status || 'Confirmed'}</span>
+                                        </div>
+                                        <span class="report-meta">${record.appointment_date}</span>
+                                    </div>
+                                    <button class="btn-primary" style="padding: 8px 14px; font-size: 12px;">View Summary</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.toggleFolder = function(header) {
+            const content = header.nextElementSibling;
+            content.classList.toggle('active');
+        };
+
+        // --- RESPONSIVE SIDEBAR TOGGLE ---
+        const menuBtn = document.getElementById('mobileMenuBtn');
+        const sidebar = document.getElementById('doctorSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        if (menuBtn) {
+            menuBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('open');
+                overlay.classList.toggle('active');
+            });
+        }
+
+        if (overlay) {
+            overlay.addEventListener('click', () => {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('active');
+            });
+        }
+    </script>
+</body>
+</html>

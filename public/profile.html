@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | DocSlot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal-brand: #1B8378;
+            --mint-action: #2BB673;
+            --bg-light: #F0F6F4;
+            --dark-surface: #1E3A34;
+            --white: #FFFFFF;
+            --text-main: #1E3A34;
+            --text-muted: #7A958E;
+            --border: #E5EFED;
+            --shadow: 0 15px 40px rgba(27, 131, 120, 0.08);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); color: var(--text-main); line-height: 1.6; }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 5%; background: var(--white); border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+        }
+        
+        .logo-container { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo-diamond { background: var(--teal-brand); width: 32px; height: 32px; border-radius: 8px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; }
+        .logo-heart { width: 14px; height: 14px; transform: rotate(-45deg); color: var(--white); }
+        .logo-text { font-size: 22px; font-weight: 800; color: var(--teal-brand); letter-spacing: -0.5px; }
+        
+        /* --- PROFILE LAYOUT --- */
+        .profile-wrapper { max-width: 1100px; margin: 50px auto; padding: 0 20px; display: grid; grid-template-columns: 340px 1fr; gap: 40px; }
+
+        .profile-side-card {
+            background: var(--white); padding: 45px 30px; border-radius: 30px; text-align: center;
+            box-shadow: var(--shadow); border: 1px solid var(--border);
+            position: relative; overflow: hidden; height: fit-content;
+        }
+        
+        .profile-side-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 130px;
+            background: linear-gradient(135deg, var(--teal-brand), #289a8e); z-index: 0;
+        }
+
+        .profile-pic-container { position: relative; z-index: 1; margin: 30px auto 20px; width: 150px; height: 150px; }
+        .profile-pic-large {
+            width: 100%; height: 100%; border-radius: 35px;
+            border: 6px solid var(--white); object-fit: cover;
+            box-shadow: 0 15px 35px rgba(27, 131, 120, 0.2);
+            background: var(--white);
+        }
+        
+        .role-badge {
+            position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+            background: var(--mint-action); color: var(--white); padding: 6px 16px;
+            border-radius: 20px; font-size: 11px; font-weight: 800; border: 3px solid var(--white);
+            white-space: nowrap; text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        .user-name-title { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--dark-surface); position: relative; z-index: 1; margin-top: 15px; }
+        .user-email-subtitle { color: var(--text-muted); font-size: 14px; font-weight: 500; margin-bottom: 25px; position: relative; z-index: 1; }
+
+        .logout-btn { 
+            color: #E74C3C; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+            text-decoration: none; font-size: 14px; background: rgba(231, 76, 60, 0.08); padding: 12px 24px;
+            border-radius: 12px; transition: var(--transition); border: none;
+        }
+        .logout-btn:hover { background: rgba(231, 76, 60, 0.15); transform: translateY(-2px); }
+
+        .profile-info-grid { display: flex; flex-direction: column; gap: 30px; }
+        
+        .info-card { background: var(--white); border-radius: 30px; box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; }
+        
+        .card-header { padding: 25px 35px; border-bottom: 1px solid var(--border); background: #FDFDFD; display: flex; justify-content: space-between; align-items: center; }
+        .card-header h3 { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--teal-brand); display: flex; align-items: center; gap: 10px; }
+        
+        .card-body { padding: 35px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+
+        .detail-group { display: flex; flex-direction: column; gap: 8px; }
+        .detail-group label { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .detail-value { font-size: 16px; font-weight: 600; color: var(--dark-surface); padding: 12px 16px; background: #F8FAF9; border-radius: 14px; border: 1px solid transparent; transition: var(--transition); }
+        
+        .edit-input { 
+            font-family: inherit; font-size: 16px; font-weight: 600; color: var(--dark-surface);
+            padding: 12px 16px; background: var(--white); border-radius: 14px; border: 1.5px solid var(--teal-brand);
+            width: 100%; transition: var(--transition); box-shadow: 0 4px 15px rgba(27, 131, 120, 0.1);
+            appearance: none;
+        }
+        .edit-input:focus { outline: none; border-color: var(--mint-action); box-shadow: 0 4px 20px rgba(43, 182, 115, 0.15); }
+        .edit-input:disabled { background: #F8FAF9; border-color: transparent; color: var(--text-muted); cursor: not-allowed; }
+
+        /* Actions */
+        .card-footer { padding: 25px 35px; border-top: 1px solid var(--border); background: #FDFDFD; display: flex; justify-content: flex-end; gap: 15px; }
+        
+        .btn { padding: 14px 28px; border-radius: 14px; font-weight: 700; font-size: 14px; cursor: pointer; transition: var(--transition); border: none; }
+        .btn-primary { background: var(--teal-brand); color: var(--white); }
+        .btn-primary:hover { background: var(--dark-surface); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30, 58, 52, 0.15); }
+        .btn-secondary { background: var(--bg-light); color: var(--text-muted); }
+        .btn-secondary:hover { background: #E2ECE9; color: var(--dark-surface); }
+
+        select.edit-input { cursor: pointer; }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed; bottom: 30px; right: 30px; background: var(--dark-surface); color: var(--white);
+            padding: 16px 24px; border-radius: 16px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: flex; align-items: center; gap: 12px; transform: translateY(100px); opacity: 0; transition: var(--transition); z-index: 1000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-icon { width: 24px; height: 24px; background: var(--mint-action); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+
+    </style>
+</head>
+<body>
+<script src="/theme.js"></script>
+
+    <header class="navbar">
+        <a href="index.html" class="logo-container">
+            <div class="logo-diamond"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+            <span class="logo-text">DocSlot</span>
+        </a>
+        <div id="nav-actions">
+            <!-- Dynamic navbar buttons -->
+        </div>
+    </header>
+
+    <div class="profile-wrapper">
+        <aside class="profile-side-card">
+            <div class="profile-pic-container">
+                <img id="display-avatar" src="https://ui-avatars.com/api/?name=User&background=1B8378&color=fff&size=200" class="profile-pic-large">
+                <div id="display-role" class="role-badge">Member</div>
+            </div>
+            
+            <h2 id="display-name" class="user-name-title">Loading...</h2>
+            <p id="display-email" class="user-email-subtitle">Please wait</p>
+            
+            <button class="logout-btn" onclick="handleLogout()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                Sign Out
+            </button>
+        </aside>
+
+        <main class="profile-info-grid">
+            <div class="info-card">
+                <div class="card-header">
+                    <h3><span>&#128100;</span> Personal Information</h3>
+                    <div id="badge-doctor-specialty" style="display: none; background: #f0ecfc; color: #7b42f6; padding: 6px 14px; border-radius: 12px; font-weight: 700; font-size: 12px;"></div>
+                </div>
+                
+                <div class="card-body">
+                    <div class="detail-group">
+                        <label>Full Name</label>
+                        <div id="val-name" class="detail-value"></div>
+                        <input type="text" id="inp-name" class="edit-input" style="display: none;" 
+                            oninput="this.value = this.value.toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase())">
+                    </div>
+                    
+                    <div class="detail-group">
+                        <label>Email Address</label>
+                        <div id="val-email" class="detail-value"></div>
+                        <input type="email" id="inp-email" class="edit-input" style="display: none;" disabled title="Email cannot be changed">
+                    </div>
+                    
+                    <div class="detail-group">
+                        <label>Phone Number</label>
+                        <div id="val-phone" class="detail-value">Not Provided</div>
+                        <input type="tel" id="inp-phone" class="edit-input" style="display: none;" placeholder="Enter 10-digit phone"
+                            maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    </div>
+
+                    <div id="group-gender" class="detail-group" style="display: none;">
+                        <label>Gender</label>
+                        <div id="val-gender" class="detail-value">Not Provided</div>
+                        <select id="inp-gender" class="edit-input" style="display: none;">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div id="group-specialty" class="detail-group" style="display: none; grid-column: span 2;">
+                        <label>Medical Specialty (Doctors Only)</label>
+                        <div id="val-specialty" class="detail-value">General</div>
+                        <input type="text" id="inp-specialty" class="edit-input" style="display: none;" placeholder="e.g. Cardiology, Pediatrics">
+                    </div>
+                </div>
+                
+                <div class="card-footer" id="actions-view">
+                    <button class="btn btn-primary" onclick="toggleEditMode(true)">Edit Profile</button>
+                </div>
+                <div class="card-footer" id="actions-edit" style="display: none;">
+                    <button class="btn btn-secondary" onclick="toggleEditMode(false)">Cancel</button>
+                    <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+                </div>
+            </div>
+
+            <div class="info-card">
+                <div class="card-header">
+                    <h3><span>&#128274;</span> Security &amp; Account</h3>
+                </div>
+                <div class="card-body">
+                    <div class="detail-group">
+                        <label>Account Role</label>
+                        <div id="val-role" class="detail-value" style="text-transform: capitalize;"></div>
+                    </div>
+                    <div class="detail-group">
+                        <label>Authentication</label>
+                        <div id="val-auth-provider" class="detail-value">Password Protected</div>
+                    </div>
+                </div>
+                <div class="card-footer" id="pwd-reset-footer" style="justify-content: flex-start; background: transparent; border-top: none; padding-top: 0;">
+                    <button class="btn btn-secondary" style="color: #7b42f6; background: #f0ecfc; border: 1px solid #7b42f6;" id="btn-reset-pwd" onclick="requestPasswordReset()">Send Password Reset Email</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast" id="toastMsg">
+        <div class="toast-icon">&#10003;</div>
+        <span id="toastText">Profile updated successfully!</span>
+    </div>
+
+    <script>
+        let currentProfile = null;
+        let isEditMode = false;
+
+        async function setupProfile() {
+            const sessionData = localStorage.getItem('docslot_session');
+            if (!sessionData) {
+                window.location.href = 'sign-in_sign-up.html';
+                return;
+            }
+
+            const session = JSON.parse(sessionData);
+            
+            // Re-fetch profile from server to ensure it is fresh
+            try {
+                const response = await fetch(`/api/profile/${session.user.id}`);
+                const result = await response.json();
+                
+                if (result.success && result.profile) {
+                    currentProfile = result.profile;
+                    // Update LocalStorage to keep in sync
+                    localStorage.setItem('docslot_profile', JSON.stringify(currentProfile));
+                } else {
+                    // Fallback to local storage
+                    const profileData = localStorage.getItem('docslot_profile');
+                    currentProfile = profileData ? JSON.parse(profileData) : {};
+                }
+            } catch (err) {
+                console.error("Failed to fetch fresh profile, using cached data.", err);
+                const profileData = localStorage.getItem('docslot_profile');
+                currentProfile = profileData ? JSON.parse(profileData) : {};
+            }
+
+            // Fill UI
+            renderProfileData(session.user);
+            setupNavbar(currentProfile.role);
+        }
+
+        function renderProfileData(authUser) {
+            if (!currentProfile) return;
+
+            const name = currentProfile.full_name || 'Anonymous User';
+            const email = currentProfile.email || 'No email';
+            const phone = currentProfile.phone_number || '';
+            const role = currentProfile.role || 'patient';
+            
+            // Side Card
+            document.getElementById('display-name').innerText = name;
+            document.getElementById('display-email').innerText = email;
+            document.getElementById('display-role').innerText = role === 'doctor' ? 'Verified Doctor' : 'Premium Patient';
+            document.getElementById('display-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1B8378&color=fff&size=250&font-size=0.33`;
+
+            // Display Values
+            document.getElementById('val-name').innerText = name;
+            document.getElementById('val-email').innerText = email;
+            document.getElementById('val-phone').innerText = phone || 'Not Provided';
+            document.getElementById('val-role').innerText = role;
+
+            if (authUser) {
+                // app_metadata is standard in Supabase v2
+                const isGoogle = authUser.app_metadata && authUser.app_metadata.provider === 'google';
+                // some versions use identities array
+                const hasGoogleIdentity = authUser.identities && authUser.identities.some(i => i.provider === 'google');
+                
+                if (isGoogle || hasGoogleIdentity) {
+                    document.getElementById('val-auth-provider').innerText = 'Google OAuth';
+                    document.getElementById('pwd-reset-footer').style.display = 'none';
+                } else {
+                    document.getElementById('val-auth-provider').innerText = 'Email / Password';
+                    document.getElementById('pwd-reset-footer').style.display = 'flex';
+                }
+            } else {
+                // Initial fallback
+                let p_display = document.getElementById('pwd-reset-footer');
+                if (p_display) p_display.style.display = 'flex';
+            }
+
+            // Form Inputs (For Edit Mode)
+            document.getElementById('inp-name').value = name;
+            document.getElementById('inp-email').value = email;
+            document.getElementById('inp-phone').value = phone;
+
+            // Doctor Specific Fields
+            if (role === 'doctor') {
+                document.getElementById('group-gender').style.display = 'flex';
+                document.getElementById('group-specialty').style.display = 'flex';
+                
+                document.getElementById('val-gender').innerText = currentProfile.gender || 'Not Provided';
+                document.getElementById('inp-gender').value = currentProfile.gender || 'Male';
+
+                document.getElementById('val-specialty').innerText = currentProfile.specialty || 'General Practitioner';
+                document.getElementById('inp-specialty').value = currentProfile.specialty || '';
+                
+                if (currentProfile.specialty) {
+                    const badge = document.getElementById('badge-doctor-specialty');
+                    badge.style.display = 'block';
+                    badge.innerText = currentProfile.specialty;
+                }
+            }
+        }
+
+        function toggleEditMode(enable) {
+            isEditMode = enable;
+            const display = enable ? 'none' : 'block';
+            const inputDisplay = enable ? 'block' : 'none';
+
+            // Toggle logic for texts vs inputs
+            const fields = ['name', 'email', 'phone'];
+            if (currentProfile.role === 'doctor') {
+                fields.push('gender', 'specialty');
+            }
+
+            fields.forEach(f => {
+                document.getElementById(`val-${f}`).style.display = display;
+                document.getElementById(`inp-${f}`).style.display = inputDisplay;
+            });
+
+            // Toggle Actions
+            document.getElementById('actions-view').style.display = enable ? 'none' : 'flex';
+            document.getElementById('actions-edit').style.display = enable ? 'flex' : 'none';
+
+            // Reset inputs if cancelling
+            if (!enable) renderProfileData(JSON.parse(localStorage.getItem('docslot_session')).user);
+        }
+
+        async function saveProfile() {
+            const btn = document.querySelector('#actions-edit .btn-primary');
+            const originalText = btn.innerText;
+            btn.innerText = 'Saving...';
+            btn.disabled = true;
+
+            const payload = {
+                id: currentProfile.id,
+                email: currentProfile.email,
+                role: currentProfile.role,
+                full_name: document.getElementById('inp-name').value,
+                phone_number: document.getElementById('inp-phone').value,
+            };
+
+            if (currentProfile.role === 'doctor') {
+                payload.gender = document.getElementById('inp-gender').value;
+                payload.specialty = document.getElementById('inp-specialty').value;
+            }
+
+            try {
+                const response = await fetch('/api/complete-profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    // Update Local State
+                    currentProfile = { ...currentProfile, ...payload };
+                    localStorage.setItem('docslot_profile', JSON.stringify(currentProfile));
+                    
+                    toggleEditMode(false);
+                    renderProfileData(JSON.parse(localStorage.getItem('docslot_session')).user);
+                    showToast('Profile updated successfully!');
+                } else {
+                    alert('Error saving profile: ' + result.error);
+                }
+            } catch (err) {
+                alert('Network Error: ' + err.message);
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function setupNavbar(role) {
+            let actionsHtml = '';
+            if (role === 'doctor') {
+                actionsHtml = `<a href="index.html" class="btn btn-secondary" style="text-decoration:none; margin-right:10px;">Home</a>`;
+            } else {
+                actionsHtml = `
+                    <a href="myappointment.html" class="btn btn-secondary" style="text-decoration:none; margin-right:10px;">Dashboard</a>
+                    <a href="appointment.html" class="btn btn-primary" style="text-decoration:none;">Book Appointment</a>
+                `;
+            }
+            document.getElementById('nav-actions').innerHTML = actionsHtml;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastMsg');
+            document.getElementById('toastText').innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 3000);
+        }
+
+        async function requestPasswordReset() {
+            if (!currentProfile || !currentProfile.email) {
+                alert("Email not found. Cannot reset password.");
+                return;
+            }
+
+            const btn = document.getElementById('btn-reset-pwd');
+            const originalText = btn.innerText;
+            btn.innerText = "Sending Link...";
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: currentProfile.email })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showToast("Password reset link sent to your email!");
+                    btn.innerText = "Email Sent &#10003;";
+                } else {
+                    alert("Error sending reset email: " + result.error);
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                alert("Network error: " + err.message);
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function handleLogout() {
+            if (confirm('Are you sure you want to sign out?')) {
+                localStorage.removeItem('docslot_session');
+                localStorage.removeItem('docslot_profile');
+                window.location.href = 'index.html';
+            }
+        }
+
+        window.onload = setupProfile;
+    </script>
+</body>
+</html>

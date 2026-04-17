@@ -1,0 +1,180 @@
+/*
+ * DocSlot - Shared Responsive Design for Doctor Portal (STRICT OVERRIDE)
+ */
+
+:root {
+    --sidebar-width: 280px;
+    --brand-blue: #1667C2;
+}
+
+/* Global Reset for Internal Styles */
+body {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    display: block !important; /* Break the fixed flex height */
+    min-height: 100vh;
+}
+
+.sidebar {
+    position: fixed !important;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 1001;
+    transition: 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+    background: white;
+}
+
+.main-content {
+    margin-left: var(--sidebar-width);
+    width: auto !important;
+    min-width: 0;
+    transition: 0.4s;
+    display: block !important;
+}
+
+/* Sidebar Responsive Logic */
+@media (max-width: 1200px) {
+    :root { --sidebar-width: 240px; }
+    .sidebar { width: var(--sidebar-width) !important; }
+}
+
+@media (max-width: 1024px) {
+    :root { --sidebar-width: 0px; }
+    
+    .sidebar {
+        left: -300px !important;
+        width: 280px !important;
+        box-shadow: 20px 0 50px rgba(0,0,0,0.1);
+    }
+    
+    .sidebar.open {
+        left: 0 !important;
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+        padding: 100px 20px 40px !important; 
+    }
+}
+
+/* Hamburger Menu & Header */
+.doc-mobile-header {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background: white;
+    padding: 12px 20px;
+    z-index: 1000;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(22, 103, 194, 0.1);
+    box-shadow: 0 4px 15px rgba(22, 103, 194, 0.05);
+}
+
+@media (max-width: 1024px) {
+    .doc-mobile-header {
+        display: flex;
+    }
+}
+
+.hamburger-btn {
+    background: #f1f6ff;
+    border: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--brand-blue);
+}
+
+.hamburger-btn span {
+    width: 18px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 1px;
+    transition: 0.3s;
+}
+
+/* Layout Compaction */
+@media (max-width: 1280px) {
+    .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 15px !important;
+    }
+}
+
+@media (max-width: 1024px) {
+    .grid-two {
+        grid-template-columns: 1fr !important;
+        gap: 20px !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .metric-grid {
+        grid-template-columns: 1fr !important;
+    }
+    
+    header {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 20px !important;
+    }
+    
+    .search-bar {
+        max-width: 100% !important;
+    }
+
+    .panel {
+        padding: 20px !important;
+        border-radius: 20px !important;
+    }
+
+    .schedule-item, .appointment-item {
+        grid-template-columns: 1fr !important;
+        padding: 15px !important;
+        gap: 12px !important;
+    }
+
+    .status-chip {
+        display: inline-block;
+        width: fit-content;
+    }
+}
+
+/* Sidebar Overlay */
+.sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 42, 72, 0.4);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: none;
+    opacity: 0;
+    transition: 0.3s;
+}
+
+.sidebar-overlay.active {
+    display: block;
+    opacity: 1;
+}
+
+/* Prescription/History Modals */
+.dash-rx-box, .rx-box {
+    width: 95% !important;
+    margin: 10px !important;
+    padding: 20px !important;
+    border-radius: 20px !important;
+}
+
+.med-block, .dash-med-block {
+    padding: 12px !important;
+}

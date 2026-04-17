@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Dashboard | DocSlot</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --brand-blue: #1667C2;
+            --accent-green: #34A853;
+            --bg-light: #F3F8FF;
+            --surface-blue: #0F4F95;
+            --text-main: #102A48;
+            --text-muted: #5A7DAF;
+            --white: #FFFFFF;
+            --border: rgba(22, 103, 194, 0.15);
+            --shadow: 0 10px 30px rgba(22, 103, 194, 0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background: var(--white);
+            border-right: 1px solid var(--border);
+            padding: 40px 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            text-decoration: none;
+        }
+
+        .logo-diamond {
+            background: var(--brand-blue);
+            width: 36px; height: 36px; border-radius: 10px;
+            transform: rotate(45deg);
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .logo-heart { width: 16px; height: 16px; transform: rotate(-45deg); color: var(--white); }
+        .logo-text { font-size: 22px; font-weight: 800; color: var(--brand-blue); letter-spacing: -0.5px; }
+
+        .nav-links { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .nav-item {
+            text-decoration: none; color: var(--text-muted); font-weight: 600; font-size: 14px;
+            padding: 14px 18px; border-radius: 14px; display: flex; align-items: center; gap: 12px;
+            transition: 0.2s;
+        }
+        .nav-item:hover, .nav-item.active { background: rgba(22, 103, 194, 0.08); color: var(--brand-blue); }
+
+        .user-profile-card {
+            margin-top: auto;
+            padding: 18px;
+            background: #EAF4FF;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .avatar { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; padding: 40px 50px; overflow-y: auto; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px; }
+        
+        .welcome-msg h1 { font-family: 'Playfair Display', serif; font-size: 34px; color: var(--dark-surface); }
+        .welcome-msg p { color: var(--text-muted); font-size: 15px; margin-top: 4px; }
+
+        /* --- DASHBOARD ELEMENTS --- */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        
+        .card-live {
+            background: linear-gradient(180deg, #1D5BB7 0%, #10407F 100%);
+            color: var(--white); padding: 28px; border-radius: 32px; box-shadow: 0 18px 30px rgba(16, 64, 127, 0.2);
+            display: grid; gap: 20px; min-height: auto;
+        }
+
+        .card-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.75); margin-bottom: 12px; display: block; }
+        .queue-head { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+        .queue-metric { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+        .q-number { font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -2px; }
+        .q-context { font-size: 16px; opacity: 0.9; font-weight: 500; }
+        .status-chip {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+            background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.18); font-size: 13px; font-weight: 700;
+        }
+        .queue-summary { display: grid; gap: 14px; }
+        .queue-item { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; background: rgba(255,255,255,0.08); border-radius: 22px; border: 1px solid rgba(255,255,255,0.12); }
+        .queue-item-title { color: rgba(255,255,255,0.92); font-weight: 600; font-size: 14px; }
+        .queue-item-value { font-size: 15px; font-weight: 800; }
+
+        .stats-group { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .health-card { background: var(--white); padding: 24px; border-radius: 28px; box-shadow: var(--shadow); border: 1px solid rgba(22,103,194,0.08); transition: transform 0.25s ease; display: grid; gap: 18px; }
+        .health-card:hover { transform: translateY(-3px); }
+        .health-card-header { display: flex; align-items: center; gap: 14px; }
+        .health-card-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; color: var(--brand-blue); background: rgba(22, 103, 194, 0.08); }
+        .health-card-title { font-weight: 700; color: var(--text-main); }
+        .health-card-value { font-size: 32px; font-weight: 800; line-height: 1; }
+        .health-card-detail { color: var(--text-muted); font-size: 13px; line-height: 1.7; }
+
+        /* APPOINTMENTS */
+        .apt-row { 
+            background: var(--white); padding: 20px 28px; border-radius: 24px; 
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+            margin-bottom: 16px; box-shadow: var(--shadow); transition: 0.3s;
+            cursor: pointer;
+            border-left: 5px solid transparent;
+        }
+        .apt-row:hover { transform: translateX(8px); background: #f0f7ff !important; }
+        .apt-row.active-selection { border-left-color: var(--brand-blue) !important; background: #eef7ff !important; }
+
+        .date-badge { 
+            width: 60px; height: 64px; background: #E8F4FF; border-radius: 18px; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            font-weight: 800; color: var(--brand-blue); font-size: 20px;
+        }
+
+        .btn-action { 
+            background: var(--dark-surface); color: var(--white); border: none; 
+            padding: 12px 24px; border-radius: 12px; font-weight: 700; cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .status-pill { font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 20px; display: inline-block; }
+        .status-confirmed { background: #E8F8EE; color: #34A853; }
+        .status-in-progress { background: #FFF9E6; color: #F1C40F; border: 1px solid rgba(241, 196, 15, 0.3); animation: pulse 2s infinite; }
+        .status-completed { background: #E8F8EE; color: #34A853; text-decoration: line-through; }
+        .status-cancelled { background: #FDE8E8; color: #E74C3C; opacity: 1; }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .med-item { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; padding: 12px; background: #E8F8EE; border-radius: 16px; border-left: 4px solid var(--accent-green); }
+        .doc-slot { border: 1px dashed var(--border); padding: 15px; border-radius: 20px; text-align: center; }
+
+        /* --- RATING MODAL --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(16, 42, 72, 0.6); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-overlay.active { display: flex; }
+        .rating-card { background: var(--white); padding: 40px; border-radius: 32px; width: 450px; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,0.2); }
+        .stars { display: flex; justify-content: center; gap: 10px; margin: 25px 0; font-size: 35px; }
+        .star { cursor: pointer; color: #ddd; transition: 0.2s; }
+        .star.selected { color: #FFD700; }
+        .review-text { width: 100%; height: 100px; border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 20px; resize: none; font-family: inherit; font-size: 14px; }
+        .v-submit { background: var(--brand-blue); color: var(--white); border: none; padding: 16px; border-radius: 14px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .v-submit:hover { background: var(--dark-surface); }
+    </style>
+</head>
+<body>
+<script src="/theme.js"></script>
+
+    <aside class="sidebar">
+        <a href="index.html" class="logo-container">
+            <div class="logo-diamond"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+            <span class="logo-text">DocSlot</span>
+        </a>
+
+        <nav class="nav-links">
+            <a href="#" class="nav-item active"><span>&#128202;</span> Dashboard</a>
+            <a href="appointment.html" class="nav-item"><span>&#128197;</span> Book Slot</a>
+            <a href="medicalvault.html" class="nav-item"><span>&#128194;</span> Medical Vault</a>
+            <a href="#" class="nav-item"><span>&#128172;</span> Messages</a>
+            <a href="#" class="nav-item"><span>&#9881;&#65039;</span> Settings</a>
+        </nav>
+
+        <div class="user-profile-card">
+            <img id="userAvatar" src="https://ui-avatars.com/api/?name=User&background=1667C2&color=fff" class="avatar" alt="User">
+            <div class="u-meta">
+                <p id="userNameSidebar" style="font-size: 14px; font-weight: 700;">Loading...</p>
+                <p style="font-size: 11px; color: var(--text-muted);">Premium Member</p>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <div class="welcome-msg">
+                <h1 id="welcomeHeader">Welcome Back!</h1>
+                <p>Healthcare that moves with you.</p>
+            </div>
+            <button class="btn-notif" style="background:var(--white); border:1px solid var(--border); padding:10px; border-radius:12px; cursor:pointer; font-size:20px;">&#128276;</button>
+        </header>
+
+        <div class="dashboard-grid">
+            <div class="card-live">
+                <div class="queue-head">
+                    <div>
+                        <span class="card-label">Queue Intelligence</span>
+                        <div class="queue-metric">
+                            <span class="q-number" id="queue-number">--</span>
+                            <span class="q-context">Waiting</span>
+                        </div>
+                    </div>
+                    <span class="status-chip">Live</span>
+                </div>
+                <div class="queue-summary">
+                    <div class="queue-item">
+                        <span class="queue-item-title">Estimated wait time</span>
+                        <span class="queue-item-value" id="queue-wait">-- mins</span>
+                    </div>
+                    <div class="queue-item">
+                        <span class="queue-item-title">Next available doctor</span>
+                        <span class="queue-item-value" id="queue-doctor">Loading...</span>
+                    </div>
+                    <div class="queue-item">
+                        <span class="queue-item-title">Appointment status</span>
+                        <span class="queue-item-value" id="queue-status">Queued</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-group">
+                <!-- 1. Upcoming Check-In -->
+                <div class="health-card">
+                    <div class="health-card-header">
+                        <div class="health-card-icon">&#128197;</div>
+                        <div>
+                            <div class="health-card-title">Upcoming Check-In</div>
+                            <div class="health-card-detail" id="dash-next-checkin-text">Loading next visit...</div>
+                        </div>
+                    </div>
+                    <div class="health-card-value" id="dash-next-checkin-time">--:--</div>
+                </div>
+
+                <!-- 2. Vault Documents -->
+                <div class="health-card">
+                    <div class="health-card-header">
+                        <div class="health-card-icon">&#128194;</div>
+                        <div>
+                            <div class="health-card-title">Vault Documents</div>
+                            <div class="health-card-detail" id="dash-vault-text">Fetching records...</div>
+                        </div>
+                    </div>
+                    <div class="health-card-value" id="dash-vault-count">-- Docs</div>
+                </div>
+
+                <!-- 3. Refill Reminder -->
+                <div class="health-card">
+                    <div class="health-card-header">
+                        <div class="health-card-icon">&#128138;</div>
+                        <div>
+                            <div class="health-card-title">Refill Reminder</div>
+                            <div class="health-card-detail" id="dash-refill-text">Checking prescriptions...</div>
+                        </div>
+                    </div>
+                    <div class="health-card-value" id="dash-refill-days">--</div>
+                </div>
+
+                <!-- 4. Health Alerts (Care Team Replacement) -->
+                <div class="health-card">
+                    <div class="health-card-header">
+                        <div class="health-card-icon" style="color:#e74c3c;">&#10071;</div>
+                        <div>
+                            <div class="health-card-title">Health Alerts</div>
+                            <div class="health-card-detail" id="dash-alerts-text">Scanning for alerts...</div>
+                        </div>
+                    </div>
+                    <div class="health-card-value" id="dash-alerts-value">Normal</div>
+                </div>
+            </div>
+
+            <section style="grid-column: span 2; margin-top: 20px;">
+                <h2 style="font-family: 'Playfair Display', serif; font-size: 24px; margin-bottom: 20px;">Upcoming Appointments</h2>
+                <div id="dynamicAptContainer"></div>
+            </section>
+
+            <section style="grid-column: span 1;">
+                <h3 style="font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 16px;">&#128138; Active Prescriptions</h3>
+                <div id="prescriptionContainer">
+                    <p style="color:var(--text-muted);font-size:13px;">Loading prescriptions...</p>
+                </div>
+            </section>
+
+            <section style="grid-column: span 1;">
+                <h3 style="font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 20px;">Medical Vault</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="doc-slot"><p style="font-size: 24px;">&#129514;</p><p style="font-size: 12px; font-weight: 600;">Blood Test</p></div>
+                    <div class="doc-slot"><p style="font-size: 24px;">&#129303;</p><p style="font-size: 12px; font-weight: 600;">X-Ray Report</p></div>
+                </div>
+            </section>
+        </div>
+        <div id="diagInfo" style="margin-top:20px; font-size:10px; color:var(--text-muted); opacity:0.5;"></div>
+    </main>
+
+<script>
+    async function loadDashboardStats(userId) {
+        try {
+            // 1. Fetch Records for Vault Count
+            const vRes = await fetch('/api/medical-records/' + userId);
+            const vData = await vRes.json();
+            if (vData.success) {
+                const count = vData.data.length;
+                document.getElementById('dash-vault-count').innerText = `${count} Docs`;
+                document.getElementById('dash-vault-text').innerText = count === 0 ? 'No records uploaded yet.' : `${count} files safely encrypted.`;
+            }
+
+            // 2. Fetch Appointments for Next Check-In
+            const aRes = await fetch('/api/appointments/' + userId);
+            const aData = await aRes.json();
+            if (aData.success && aData.data.length > 0) {
+                // Filter for upcoming Confirmed/In Progress
+                const upcoming = aData.data
+                    .filter(a => a.status === 'Confirmed' || a.status === 'In Progress')
+                    .sort((a, b) => new Date(`${a.appointment_date} ${a.appointment_time}`) - new Date(`${b.appointment_date} ${b.appointment_time}`))[0];
+
+                if (upcoming) {
+                    document.getElementById('dash-next-checkin-text').innerText = `With ${upcoming.doctor_name}`;
+                    document.getElementById('dash-next-checkin-time').innerText = upcoming.appointment_time;
+                } else {
+                    document.getElementById('dash-next-checkin-text').innerText = 'No upcoming visits.';
+                    document.getElementById('dash-next-checkin-time').innerText = 'None';
+                }
+
+                // 3. Logic for Refill Reminder (Checking latest prescription date)
+                const lastPrescription = aData.data.filter(a => a.prescription).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+                if (lastPrescription) {
+                    const prescribeDate = new Date(lastPrescription.created_at);
+                    const daysAgo = Math.floor((new Date() - prescribeDate) / (1000 * 60 * 60 * 24));
+                    const remaining = 30 - daysAgo; // Assuming a 30-day refill cycle
+
+                    if (remaining <= 0) {
+                        document.getElementById('dash-refill-text').innerText = 'Refill due now!';
+                        document.getElementById('dash-refill-days').innerText = 'NOW';
+                        document.getElementById('dash-refill-days').style.color = '#e74c3c';
+                    } else if (remaining <= 7) {
+                        document.getElementById('dash-refill-text').innerText = 'Due very soon.';
+                        document.getElementById('dash-refill-days').innerText = `${remaining}d`;
+                        document.getElementById('dash-refill-days').style.color = '#f1c40f';
+                    } else {
+                        document.getElementById('dash-refill-text').innerText = 'Cycle in progress.';
+                        document.getElementById('dash-refill-days').innerText = `${remaining}d`;
+                    }
+                } else {
+                    document.getElementById('dash-refill-text').innerText = 'No active refill cycles.';
+                    document.getElementById('dash-refill-days').innerText = 'N/A';
+                }
+            } else {
+                document.getElementById('dash-next-checkin-text').innerText = 'No upcoming visits.';
+                document.getElementById('dash-next-checkin-time').innerText = 'None';
+                document.getElementById('dash-refill-text').innerText = 'No data.';
+                document.getElementById('dash-refill-days').innerText = 'N/A';
+            }
+
+            // 4. Alerts Placeholder (Clean by default)
+            document.getElementById('dash-alerts-text').innerText = 'Your health data looks consistent.';
+            document.getElementById('dash-alerts-value').innerText = 'Stable';
+
+        } catch (e) {
+            console.error("Dashboard stats failed:", e);
+        }
+    }
+
+    async function initDashboard() {
+        const sessionData = localStorage.getItem('docslot_session');
+        const session = sessionData ? JSON.parse(sessionData) : null;
+        
+        if (session && session.user) {
+            const user = session.user;
+            const profileData = localStorage.getItem('docslot_profile');
+            const profile = profileData ? JSON.parse(profileData) : {};
+            
+            const fullName = profile.full_name || user.email.split('@')[0];
+            const firstName = fullName.split(' ')[0];
+            const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=1667C2&color=fff`;
+
+            document.getElementById('userNameSidebar').innerText = fullName;
+            document.getElementById('userAvatar').src = avatarUrl;
+            document.getElementById('welcomeHeader').innerText = `Welcome Back, ${firstName}!`;
+            
+            console.log("Dashboard Init - Patient ID:", user.id);
+            document.getElementById('diagInfo').innerText = `Auth ID: ${user.id}`;
+            
+            loadDatabaseAppointments(session.user.id);
+            loadQueueIntelligence(session.user.id);
+            loadPrescriptions(session.user.id);
+            loadDashboardStats(session.user.id);
+        } else {
+            window.location.href = 'sign-in_sign-up.html';
+        }
+    }
+
+    async function loadQueueIntelligence(userId) {
+        try {
+            const response = await fetch(`/api/queue/${userId}`);
+            const result = await response.json();
+            if (result.success && result.tokenNumber > 0) {
+                const qNum = result.tokenNumber < 10 ? '0' + result.tokenNumber : result.tokenNumber;
+                document.getElementById('queue-number').innerText = qNum;
+                document.getElementById('queue-wait').innerText = `${result.waitTime} mins`;
+                document.getElementById('queue-doctor').innerText = result.doctor || 'Doctor not assigned';
+                document.getElementById('queue-status').innerText = result.status ? result.status : 'Queued';
+            } else {
+                document.getElementById('queue-number').innerText = '--';
+                document.getElementById('queue-wait').innerText = '-- mins';
+                document.getElementById('queue-doctor').innerText = 'No queue data';
+                document.getElementById('queue-status').innerText = 'Inactive';
+            }
+        } catch(err) {
+            console.error('Queue load failed:', err);
+            document.getElementById('queue-number').innerText = '--';
+            document.getElementById('queue-wait').innerText = '-- mins';
+            document.getElementById('queue-doctor').innerText = 'Failed to load';
+            document.getElementById('queue-status').innerText = 'Error';
+        }
+    }
+
+    async function selectAppointmentForQueue(appointmentId) {
+        document.querySelectorAll('.apt-row').forEach(row => row.classList.remove('active-selection'));
+        const selectedRow = document.getElementById(`apt-${appointmentId}`);
+        if (selectedRow) selectedRow.classList.add('active-selection');
+
+        try {
+            const response = await fetch(`/api/appointment-queue/${appointmentId}`);
+            const result = await response.json();
+            if (result.success) {
+                const qNum = result.tokenNumber < 10 ? '0' + result.tokenNumber : result.tokenNumber;
+                document.getElementById('queue-number').innerText = qNum;
+                document.getElementById('queue-wait').innerText = `${result.waitTime} mins`;
+                document.getElementById('queue-doctor').innerText = result.doctor || 'Doctor not assigned';
+                document.getElementById('queue-status').innerText = result.status ? result.status : 'Queued';
+            }
+        } catch(err) {
+            console.error('Failed to update main queue display:', err);
+        }
+    }
+
+    async function loadDatabaseAppointments(userId) {
+        const container = document.getElementById('dynamicAptContainer');
+        container.innerHTML = '<p>Loading appointments...</p>';
+        try {
+            const response = await fetch(`/api/appointments/${userId}`);
+            const result = await response.json();
+            
+            if (result.success && result.data.length > 0) {
+                container.innerHTML = '';
+                result.data.forEach(async (appointment, index) => {
+                    const dateStr = appointment.appointment_date || "";
+                    const dateParts = dateStr.split(' '); 
+                    const month = dateParts.length > 0 ? dateParts[0].substring(0, 3) : "N/A";
+                    const day = dateParts.length > 1 ? dateParts[1].replace(',', '') : "--";
+                    
+                    const tokenPlaceholderId = `token-${appointment.id}`;
+                    
+                    const rowHtml = `
+                        <div class="apt-row" style="background: #f6fbff;" id="apt-${appointment.id}" onclick="selectAppointmentForQueue('${appointment.id}')">
+                            <div style="display: flex; align-items: center; gap: 20px;">
+                                <div class="date-badge" style="background: var(--brand-blue); color: white;">
+                                    ${day} <span style="color: white; font-size: 10px; opacity: 0.8;">${month}</span>
+                                </div>
+                                <div>
+                                    <h4 style="font-size: 16px; font-weight: 700;">${appointment.doctor_name || "Unknown Doctor"}</h4>
+                                    <p style="font-size: 13px; color: var(--text-muted);">${appointment.department || "General"} &bull; ${appointment.purpose || "Consultation"}</p>
+                                    <div style="margin-top: 5px; display: flex; align-items: center; gap: 8px;">
+                                        <span style="font-size: 11px; font-weight: 700; color: var(--brand-blue); background: #EAF4FF; padding: 4px 8px; border-radius: 6px;" id="${tokenPlaceholderId}">Loading Token...</span>
+                                        <span style="font-size: 11px; font-weight: 700; color: var(--accent-green); background: #E8F8EE; padding: 4px 8px; border-radius: 6px;">Slot: ${appointment.appointment_time || 'Pending'}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <span class="status-pill status-${(appointment.status || 'Confirmed').toLowerCase().replace(' ', '-')}" style="margin-bottom: 8px; display: block;">
+                                    ${appointment.status || 'Confirmed'}
+                                </span>
+                                ${appointment.status === 'Confirmed' ? 
+                                    `<button class="btn-action" style="background:#e74c3c" onclick="cancelAppointment(event, '${appointment.id}', '${appointment.appointment_date}', '${appointment.appointment_time}')">Cancel Slot</button>` : 
+                                    (appointment.status === 'Completed' ? 
+                                        `<button class="btn-action" style="background:var(--accent-green)" onclick="openRatingModal(event, '${appointment.id}', '${appointment.doctor_name}')">Rate Visit</button>` : 
+                                        ''
+                                    )
+                                }
+                            </div>
+                            ${appointment.prescription ? `
+                                <div style="margin-top: 15px; padding: 15px; background: #fff; border-radius: 12px; border: 1px dashed var(--brand-blue); width: 100%;">
+                                    <p style="font-size: 11px; font-weight: 800; color: var(--brand-blue); margin-bottom: 5px; text-transform: uppercase;">&#128138; Doctor's Prescription</p>
+                                    <p style="font-size: 14px; color: var(--text-main); font-weight: 500; line-height: 1.5;">${appointment.prescription}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', rowHtml);
+                    
+                    try {
+                        const qRes = await fetch(`/api/appointment-queue/${appointment.id}`);
+                        const qData = await qRes.json();
+                        if (qData.success) {
+                            document.getElementById(tokenPlaceholderId).innerText = `Token: #${qData.tokenNumber} (${qData.peopleAhead} people ahead)`;
+                        } else {
+                            document.getElementById(tokenPlaceholderId).innerText = "Queue Inactive";
+                        }
+                    } catch(e) { 
+                        document.getElementById(tokenPlaceholderId).innerText = "Token Unavailable";
+                    }
+
+                    if (index === 0) selectAppointmentForQueue(appointment.id);
+                });
+            } else {
+                container.innerHTML = '<p style="color: var(--text-muted); padding: 20px; text-align: center; border: 1px dashed var(--border); border-radius: 12px;">No upcoming appointments.</p>';
+            }
+        } catch(err) {
+            container.innerHTML = '<p style="color: red;">Failed to load appointments.</p>';
+            console.error(err);
+        }
+    }
+
+    async function cancelAppointment(event, id, date, time) {
+        if (event) event.stopPropagation();
+
+        // --- NEW: FE Time Check ---
+        if (date && time) {
+            const aptDateTime = new Date(`${date} ${time}`);
+            const now = new Date();
+            const diffMs = aptDateTime - now;
+            const diffMins = diffMs / (1000 * 60);
+
+            if (diffMins < 5 && diffMins > -60) {
+                alert("Cannot cancel appointment within 5 minutes of the scheduled time. Please contact the clinic.");
+                return;
+            }
+        }
+
+        if (confirm("Are you sure you want to cancel this appointment?")) {
+            try {
+                const response = await fetch(`/api/appointments/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (result.success) {
+                    alert("Appointment cancelled successfully.");
+                    loadDatabaseAppointments(localStorage.getItem('docslot_session') ? JSON.parse(localStorage.getItem('docslot_session')).user.id : '');
+                } else {
+                    alert("Failed to cancel: " + result.error);
+                }
+            } catch (err) {
+                alert("Network error: " + err.message);
+            }
+        }
+    }
+
+    async function loadPrescriptions(patientId) {
+        console.log("Fetching prescriptions for:", patientId);
+        const container = document.getElementById('prescriptionContainer');
+        try {
+            const res = await fetch('/api/prescriptions/patient/' + patientId);
+            const result = await res.json();
+            console.log("Prescription API Result:", result);
+
+            if (!result.success || !result.data || !result.data.length) {
+                container.innerHTML = '<p style="color:var(--text-muted);font-size:13px;padding:10px 0;">No prescriptions yet. Your doctor\'s prescriptions will appear here.</p>';
+                return;
+            }
+
+            const TIMING_ICONS = {
+                'Before Breakfast': '🌅', 'After Breakfast': '☀️',
+                'Before Lunch': '🕐',     'After Lunch': '🌤️',
+                'Before Dinner': '🌆',    'After Dinner': '🌙',
+                'Morning': '🌄',           'Night': '🌙'
+            };
+
+            container.innerHTML = '';
+            result.data.forEach(rx => {
+                const rxDate = new Date(rx.created_at);
+                const rxDateStr = rxDate.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+
+                const medicinesHtml = (rx.prescription_medicines || []).map(med => {
+                    // Calculate days remaining
+                    const startDate = new Date(rx.created_at);
+                    const endDate = new Date(startDate);
+                    endDate.setDate(endDate.getDate() + (med.duration_days || 7));
+                    const today = new Date();
+                    const daysLeft = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
+                    const isRefillSoon = daysLeft <= (med.refill_reminder_days || 3) && daysLeft > 0;
+                    const isExpired = daysLeft <= 0;
+
+                    const icon = TIMING_ICONS[med.timing] || '💊';
+                    const statusBadge = isExpired
+                        ? '<span style="background:#fde8e8;color:#e74c3c;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:800;">Completed</span>'
+                        : isRefillSoon
+                        ? '<span style="background:#fff3cd;color:#856404;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:800;">⚠️ Refill Soon</span>'
+                        : `<span style="background:#e8f5e9;color:#2c9648;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:800;">${daysLeft}d left</span>`;
+
+                    return `<div class="med-item" style="margin-bottom:8px;padding:12px 14px;background:#f6fbff;border-radius:12px;border:1px solid rgba(22,103,194,0.1);">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                            <div>
+                                <p style="font-size:14px;font-weight:700;color:var(--text-main);">${icon} ${med.medicine_name}${med.dosage ? ' <span style="font-weight:500;color:var(--text-muted);font-size:12px;">— ' + med.dosage + '</span>' : ''}</p>
+                                <p style="font-size:11px;color:var(--text-muted);margin-top:3px;">${med.timing} &bull; ${med.duration_days} days</p>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                    </div>`;
+                }).join('');
+
+                const card = document.createElement('div');
+                card.style.cssText = 'background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(22,103,194,0.08);border:1px solid rgba(22,103,194,0.1);';
+                card.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <div>
+                            <p style="font-size:13px;font-weight:800;color:var(--brand-blue);">Dr. ${rx.doctor_name}</p>
+                            <p style="font-size:11px;color:var(--text-muted);">${rxDateStr}</p>
+                        </div>
+                        <span style="background:rgba(22,103,194,0.08);color:var(--brand-blue);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;">${(rx.prescription_medicines || []).length} medicine${(rx.prescription_medicines || []).length !== 1 ? 's' : ''}</span>
+                    </div>
+                    ${medicinesHtml}
+                    ${rx.notes ? '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);"><strong>Note:</strong> ' + rx.notes + '</p>' : ''}
+                `;
+                container.appendChild(card);
+            });
+
+        } catch (err) {
+            container.innerHTML = '<p style="color:red;font-size:13px;">Failed to load prescriptions.</p>';
+        }
+    }
+
+    /* --- RATING LOGIC --- */
+    let selectedRating = 0;
+    let currentRatingApt = null;
+    let currentRatingDoc = null;
+
+    function openRatingModal(event, aptId, docName) {
+        if (event) event.stopPropagation();
+        selectedRating = 0;
+        currentRatingApt = aptId;
+        currentRatingDoc = docName;
+        document.getElementById('ratingModal').classList.add('active');
+        document.getElementById('ratingDocName').innerText = `Dr. ${docName}`;
+        resetStars();
+    }
+
+    function closeRatingModal() {
+        document.getElementById('ratingModal').classList.remove('active');
+    }
+
+    function setRating(r) {
+        selectedRating = r;
+        const stars = document.querySelectorAll('.star');
+        stars.forEach((s, i) => {
+            if (i < r) s.classList.add('selected');
+            else s.classList.remove('selected');
+        });
+    }
+
+    function resetStars() {
+        document.querySelectorAll('.star').forEach(s => s.classList.remove('selected'));
+    }
+
+    async function submitReview() {
+        if (selectedRating === 0) return alert('Please select a rating');
+        const comment = document.getElementById('reviewComment').value;
+        const session = JSON.parse(localStorage.getItem('docslot_session'));
+
+        try {
+            const res = await fetch('/api/reviews', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    patient_id: session.user.id,
+                    doctor_name: currentRatingDoc,
+                    appointment_id: currentRatingApt,
+                    rating: selectedRating,
+                    comment
+                })
+            });
+            const result = await res.json();
+            if (result.success) {
+                alert('Thank you for your review!');
+                closeRatingModal();
+                // Optionally hide the button or show "Reviewed"
+            }
+        } catch(err) {
+            console.error('Failed to submit review:', err);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', initDashboard);
+
+</script>
+
+<div class="modal-overlay" id="ratingModal">
+    <div class="rating-card">
+        <h2 style="font-family: 'Playfair Display', serif;">Rate Your Visit</h2>
+        <p id="ratingDocName" style="color: var(--brand-blue); font-weight: 700; margin-top: 10px;">Doctor Name</p>
+        <div class="stars">
+            <span class="star" onclick="setRating(1)">⭐</span>
+            <span class="star" onclick="setRating(2)">⭐</span>
+            <span class="star" onclick="setRating(3)">⭐</span>
+            <span class="star" onclick="setRating(4)">⭐</span>
+            <span class="star" onclick="setRating(5)">⭐</span>
+        </div>
+        <textarea id="reviewComment" class="review-text" placeholder="Tell us about your experience (optional)..."></textarea>
+        <button class="v-submit" style="width: 100%;" onclick="submitReview()">Submit Feedback</button>
+        <p style="margin-top: 20px; color: var(--text-muted); font-size: 13px; cursor: pointer;" onclick="closeRatingModal()">May be later</p>
+    </div>
+</div>
+</body>
+</html>

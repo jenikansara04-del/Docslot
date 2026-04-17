@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Vault | DocSlot</title>
+    <script src="auth-guard.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand-blue: #1667C2;
+            --accent-green: #34A853;
+            --bg-light: #F3F8FF;
+            --dark-surface: #0F4F95;
+            --white: #FFFFFF;
+            --text-main: #102A48;
+            --text-muted: #5A7DAF;
+            --border: rgba(22, 103, 194, 0.15);
+            --shadow: 0 12px 35px rgba(22, 103, 194, 0.10);
+            --danger: #E74C3C;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-light); color: var(--text-main); min-height: 100vh; display: flex; }
+
+        /* ── SIDEBAR ── */
+        .sidebar { width: 270px; min-width: 270px; background: var(--white); border-right: 1px solid var(--border); padding: 36px 22px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+        .logo-container { display: flex; align-items: center; gap: 13px; margin-bottom: 44px; text-decoration: none; }
+        .logo-diamond { background: var(--brand-blue); width: 36px; height: 36px; border-radius: 9px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .logo-heart { width: 16px; height: 16px; transform: rotate(-45deg); color: #fff; }
+        .logo-text { font-size: 22px; font-weight: 800; color: var(--brand-blue); letter-spacing: -1px; }
+        .nav-links { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .nav-item { text-decoration: none; color: var(--text-muted); font-weight: 600; font-size: 14px; padding: 13px 15px; border-radius: 12px; display: flex; align-items: center; gap: 11px; transition: 0.2s; }
+        .nav-item:hover, .nav-item.active { background: rgba(22,103,194,0.08); color: var(--brand-blue); }
+        .user-profile-card { margin-top: auto; padding: 16px; background: #EAF4FF; border-radius: 18px; display: flex; align-items: center; gap: 11px; border: 1px solid var(--border); }
+        .avatar { width: 40px; height: 40px; border-radius: 11px; object-fit: cover; }
+
+        /* ── MAIN ── */
+        .main-content { flex: 1; padding: 36px 48px; overflow-y: auto; min-width: 0; }
+
+        /* ── HEADER ── */
+        .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 28px; flex-wrap: wrap; }
+        .page-header h1 { font-family: 'Playfair Display', serif; font-size: 34px; color: var(--dark-surface); }
+        .page-header p { font-size: 14px; color: var(--text-muted); margin-top: 6px; line-height: 1.7; }
+        .btn-upload { display: inline-flex; align-items: center; gap: 8px; background: var(--accent-green); color: #fff; border: none; padding: 14px 26px; border-radius: 14px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+        .btn-upload:hover { background: #2c9648; transform: translateY(-1px); }
+
+        /* ── STATS ROW ── */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 28px; }
+        .stat-card { background: var(--white); border-radius: 22px; padding: 22px 24px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+        .stat-card .stat-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 10px; }
+        .stat-card .stat-value { font-size: 30px; font-weight: 800; color: var(--dark-surface); }
+        .stat-card .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+        .stat-card.accent { background: linear-gradient(135deg, #1667C2, #0F4F95); color: #fff; }
+        .stat-card.accent .stat-label, .stat-card.accent .stat-value, .stat-card.accent .stat-sub { color: rgba(255,255,255,0.9); }
+
+        /* ── TOOLBAR ── */
+        .toolbar { display: flex; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; align-items: center; }
+        .search-box { flex: 1; min-width: 200px; position: relative; }
+        .search-box input { width: 100%; padding: 12px 16px 12px 42px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 14px; font-family: inherit; background: var(--white); color: var(--text-main); outline: none; transition: 0.2s; }
+        .search-box input:focus { border-color: var(--brand-blue); }
+        .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-tab { padding: 9px 18px; border-radius: 30px; border: 1.5px solid var(--border); font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted); background: var(--white); transition: 0.2s; white-space: nowrap; }
+        .filter-tab.active { background: var(--brand-blue); color: #fff; border-color: var(--brand-blue); }
+
+        /* ── RECORDS GRID/LIST ── */
+        .records-container { display: flex; flex-direction: column; gap: 13px; }
+        .record-card { background: var(--white); border-radius: 20px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow); border: 1.5px solid transparent; transition: 0.25s; gap: 16px; }
+        .record-card:hover { border-color: var(--accent-green); transform: translateX(4px); }
+        .record-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+        .file-icon-box { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+        .file-icon-box.pdf { background: #FFF0F0; }
+        .file-icon-box.img { background: #F0F8FF; }
+        .file-icon-box.doc { background: #F0FFF4; }
+        .file-icon-box.other { background: #FFF8F0; }
+        .file-meta h4 { font-size: 15px; font-weight: 700; color: var(--dark-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
+        .file-meta p { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+        .badge { display: inline-flex; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; background: rgba(22,103,194,0.08); color: var(--brand-blue); margin-top: 6px; }
+        .badge.doctor { background: rgba(52,168,83,0.1); color: #2c9648; }
+        .record-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+        .btn-action { padding: 9px 18px; border-radius: 10px; border: 1.5px solid var(--border); background: transparent; font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.2s; }
+        .btn-view-rec { color: var(--brand-blue); }
+        .btn-view-rec:hover { background: var(--brand-blue); color: #fff; border-color: var(--brand-blue); }
+        .btn-download-rec { color: var(--accent-green); border-color: rgba(52,168,83,0.3); }
+        .btn-download-rec:hover { background: var(--accent-green); color: #fff; border-color: var(--accent-green); }
+        .btn-delete-rec { color: var(--danger); border-color: rgba(231,76,60,0.3); }
+        .btn-delete-rec:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+        /* ── EMPTY STATE ── */
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+        .empty-state svg { margin: 0 auto 20px; opacity: 0.3; display: block; }
+        .empty-state h3 { font-size: 20px; font-weight: 700; color: var(--text-main); margin-bottom: 8px; }
+
+        /* ── LOADING ── */
+        .loading-spin { display: flex; align-items: center; justify-content: center; padding: 60px; }
+        .spinner { width: 40px; height: 40px; border: 4px solid var(--border); border-top-color: var(--brand-blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── UPLOAD MODAL ── */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(16,42,72,0.55); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-overlay.open { display: flex; }
+        .modal-box { background: var(--white); border-radius: 28px; padding: 36px 40px; width: 480px; max-width: 95vw; box-shadow: 0 30px 80px rgba(0,0,0,0.18); animation: popIn 0.3s ease; }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        .modal-box h2 { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--dark-surface); margin-bottom: 6px; }
+        .modal-box p { font-size: 14px; color: var(--text-muted); margin-bottom: 24px; }
+        .dropzone { border: 2.5px dashed var(--border); border-radius: 16px; padding: 36px; text-align: center; cursor: pointer; transition: 0.2s; position: relative; }
+        .dropzone:hover, .dropzone.drag-over { border-color: var(--brand-blue); background: rgba(22,103,194,0.04); }
+        .dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .dropzone-icon { font-size: 36px; margin-bottom: 10px; }
+        .dropzone p { font-size: 14px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+        .dropzone small { font-size: 12px; color: #aaa; }
+        .selected-file-info { margin-top: 14px; padding: 12px 16px; background: #EAF4FF; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--brand-blue); display: none; }
+        .form-label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--brand-blue); margin-bottom: 6px; display: block; margin-top: 18px; }
+        .form-select { width: 100%; padding: 12px 15px; border: 1.5px solid var(--border); border-radius: 12px; font-family: inherit; font-size: 14px; color: var(--text-main); background: var(--white); outline: none; }
+        .modal-actions { display: flex; gap: 12px; margin-top: 24px; }
+        .btn-cancel { flex: 1; padding: 14px; border: 1.5px solid var(--border); border-radius: 12px; background: transparent; font-weight: 700; cursor: pointer; font-family: inherit; color: var(--text-muted); }
+        .btn-submit { flex: 2; padding: 14px; background: var(--accent-green); color: #fff; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; font-family: inherit; transition: 0.2s; }
+        .btn-submit:hover { background: #2c9648; }
+        .btn-submit:disabled { background: #aaa; cursor: not-allowed; }
+
+        /* ── PREVIEW MODAL ── */
+        .preview-overlay { position: fixed; inset: 0; background: rgba(10,20,40,0.85); display: none; align-items: center; justify-content: center; z-index: 2000; }
+        .preview-overlay.open { display: flex; }
+        .preview-box { background: var(--white); border-radius: 24px; width: 90vw; max-width: 900px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+        .preview-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid var(--border); }
+        .preview-header h3 { font-size: 16px; font-weight: 700; color: var(--dark-surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 500px; }
+        .btn-close-preview { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted); line-height: 1; padding: 4px 8px; border-radius: 8px; }
+        .btn-close-preview:hover { background: var(--bg-light); }
+        .preview-body { flex: 1; overflow: auto; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 400px; }
+        .preview-body iframe { width: 100%; height: 600px; border: none; border-radius: 8px; }
+        .preview-body img { max-width: 100%; max-height: 620px; border-radius: 8px; object-fit: contain; }
+        .preview-unsupported { text-align: center; color: var(--text-muted); }
+        .preview-unsupported svg { margin: 0 auto 16px; display: block; opacity: 0.4; }
+
+        /* ── TOAST ── */
+        .toast { position: fixed; bottom: 28px; right: 28px; background: var(--dark-surface); color: #fff; padding: 14px 22px; border-radius: 14px; font-weight: 600; font-size: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.2); opacity: 0; transform: translateY(16px); transition: 0.4s; z-index: 9999; pointer-events: none; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.error { background: var(--danger); }
+    </style>
+</head>
+<body>
+<script src="/theme.js"></script>
+
+    <!-- ── UPLOAD MODAL ── -->
+    <div class="modal-overlay" id="uploadModal">
+        <div class="modal-box">
+            <h2>&#128196; Upload Record</h2>
+            <p>Upload your medical documents securely to the cloud.</p>
+            <div class="dropzone" id="dropzone">
+                <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.txt" multiple>
+                <div class="dropzone-icon">&#128196;</div>
+                <p>Drag &amp; drop files here or click to browse</p>
+                <small>PDF, JPG, PNG, DOC — Max 20MB each</small>
+            </div>
+            <div class="selected-file-info" id="selectedFileInfo"></div>
+            <label class="form-label">Category</label>
+            <select class="form-select" id="categorySelect">
+                <option value="Lab Report">&#129514; Lab Report</option>
+                <option value="Prescription">&#128138; Prescription</option>
+                <option value="X-Ray">&#129399; X-Ray</option>
+                <option value="Imaging">&#128247; Imaging / Scan</option>
+                <option value="Insurance">&#128196; Insurance</option>
+                <option value="General">&#128193; General</option>
+            </select>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeUploadModal()">Cancel</button>
+                <button class="btn-submit" id="btnSubmitUpload" onclick="submitUpload()" disabled>Upload File</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── PREVIEW MODAL ── -->
+    <div class="preview-overlay" id="previewModal">
+        <div class="preview-box">
+            <div class="preview-header">
+                <h3 id="previewFileName">File Preview</h3>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <button class="btn-action btn-download-rec" id="previewDownloadBtn" onclick="downloadCurrentPreview()">&#11015; Download</button>
+                    <button class="btn-close-preview" onclick="closePreview()">&times;</button>
+                </div>
+            </div>
+            <div class="preview-body" id="previewBody">
+                <div class="loading-spin"><div class="spinner"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar">
+        <a href="index.html" class="logo-container">
+            <div class="logo-diamond">
+                <svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </div>
+            <span class="logo-text">DocSlot</span>
+        </a>
+        <nav class="nav-links">
+            <a href="myappointment.html" class="nav-item"><span>&#128202;</span> Dashboard</a>
+            <a href="appointment.html" class="nav-item"><span>&#128197;</span> Book Slot</a>
+            <a href="medicalvault.html" class="nav-item active"><span>&#128194;</span> Medical Vault</a>
+            <a href="#" class="nav-item"><span>&#128172;</span> Messages</a>
+            <a href="#" class="nav-item"><span>&#9881;&#65039;</span> Settings</a>
+        </nav>
+        <div class="user-profile-card">
+            <img id="userAvatar" src="https://ui-avatars.com/api/?name=User&background=1667C2&color=fff" class="avatar" alt="User">
+            <div>
+                <p id="userNameSidebar" style="font-size:14px;font-weight:700;">Loading...</p>
+                <p style="font-size:11px;color:var(--text-muted);">Premium Member</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ── MAIN CONTENT ── -->
+    <main class="main-content">
+        <div class="page-header">
+            <div>
+                <h1>Medical Vault</h1>
+                <p>Your health records — securely stored in the cloud and accessible anytime.</p>
+            </div>
+            <button class="btn-upload" onclick="openUploadModal()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+                Upload Record
+            </button>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card accent">
+                <div class="stat-label">Total Records</div>
+                <div class="stat-value" id="statTotal">—</div>
+                <div class="stat-sub">All uploaded files</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Storage Used</div>
+                <div class="stat-value" id="statStorage">—</div>
+                <div class="stat-sub">Cloud storage</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Categories</div>
+                <div class="stat-value" id="statCategories">—</div>
+                <div class="stat-sub">Active types</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Latest Upload</div>
+                <div class="stat-value" style="font-size:18px;" id="statLatest">—</div>
+                <div class="stat-sub">Most recent</div>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="searchInput" placeholder="Search records..." oninput="filterRecords()">
+            </div>
+            <div class="filter-tabs" id="filterTabs">
+                <button class="filter-tab active" data-cat="All" onclick="setFilter('All', this)">All</button>
+                <button class="filter-tab" data-cat="Lab Report" onclick="setFilter('Lab Report', this)">&#129514; Lab Report</button>
+                <button class="filter-tab" data-cat="Prescription" onclick="setFilter('Prescription', this)">&#128138; Prescription</button>
+                <button class="filter-tab" data-cat="X-Ray" onclick="setFilter('X-Ray', this)">&#129399; X-Ray</button>
+                <button class="filter-tab" data-cat="Imaging" onclick="setFilter('Imaging', this)">&#128247; Imaging</button>
+                <button class="filter-tab" data-cat="Insurance" onclick="setFilter('Insurance', this)">&#128196; Insurance</button>
+            </div>
+        </div>
+
+        <!-- Records List -->
+        <div class="records-container" id="recordsContainer">
+            <div class="loading-spin"><div class="spinner"></div></div>
+        </div>
+    </main>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+<script>
+    // ── State ──
+    let allRecords = [];
+    let currentFilter = 'All';
+    let currentPatientId = null;
+    let currentPreviewUrl = null;
+    let currentPreviewName = null;
+    let selectedFiles = [];
+
+    const ICON_MAP = {
+        pdf: { icon: '&#128196;', cls: 'pdf' },
+        jpg: { icon: '&#128247;', cls: 'img' },
+        jpeg: { icon: '&#128247;', cls: 'img' },
+        png: { icon: '&#128247;', cls: 'img' },
+        doc: { icon: '&#128196;', cls: 'doc' },
+        docx: { icon: '&#128196;', cls: 'doc' },
+        txt: { icon: '&#128220;', cls: 'doc' },
+    };
+
+    function getFileIcon(type) {
+        return ICON_MAP[type] || { icon: '&#128193;', cls: 'other' };
+    }
+
+    function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function formatDate(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    // ── Init ──
+    document.addEventListener('DOMContentLoaded', async () => {
+        const sessionData = localStorage.getItem('docslot_session');
+        const session = sessionData ? JSON.parse(sessionData) : null;
+        if (!session || !session.user) { window.location.href = 'sign-in_sign-up.html'; return; }
+
+        currentPatientId = session.user.id;
+
+        const profileData = localStorage.getItem('docslot_profile');
+        const profile = profileData ? JSON.parse(profileData) : {};
+        const fullName = profile.full_name || session.user.email.split('@')[0];
+        document.getElementById('userNameSidebar').innerText = fullName;
+        document.getElementById('userAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=1667C2&color=fff`;
+
+        await loadRecords();
+        initDropzone();
+    });
+
+    // ── Load records from server ──
+    async function loadRecords() {
+        document.getElementById('recordsContainer').innerHTML = '<div class="loading-spin"><div class="spinner"></div></div>';
+        try {
+            const res = await fetch('/api/medical-records/' + currentPatientId);
+            const result = await res.json();
+            if (result.success) {
+                allRecords = result.data;
+                updateStats();
+                renderRecords();
+            } else {
+                showError(result.error || 'Failed to load records.');
+            }
+        } catch (err) {
+            showError('Network error: ' + err.message);
+            document.getElementById('recordsContainer').innerHTML = '<div class="empty-state"><h3>Could not load records</h3><p>Make sure the server is running and the database table exists.</p></div>';
+        }
+    }
+
+    // ── Stats ──
+    function updateStats() {
+        const total = allRecords.length;
+        const totalBytes = allRecords.reduce((sum, r) => sum + (r.file_size || 0), 0);
+        const cats = new Set(allRecords.map(r => r.category)).size;
+        const latest = allRecords[0] ? allRecords[0].file_name : 'None';
+
+        document.getElementById('statTotal').innerText = total;
+        document.getElementById('statStorage').innerText = formatBytes(totalBytes);
+        document.getElementById('statCategories').innerText = cats;
+        document.getElementById('statLatest').innerText = latest.length > 14 ? latest.substring(0, 14) + '…' : latest;
+    }
+
+    // ── Filter ──
+    let currentSearch = '';
+    function setFilter(cat, btn) {
+        currentFilter = cat;
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        renderRecords();
+    }
+    function filterRecords() {
+        currentSearch = document.getElementById('searchInput').value.toLowerCase();
+        renderRecords();
+    }
+
+    // ── Render ──
+    function renderRecords() {
+        const container = document.getElementById('recordsContainer');
+        let records = allRecords;
+
+        if (currentFilter !== 'All') {
+            records = records.filter(r => r.category === currentFilter);
+        }
+        if (currentSearch) {
+            records = records.filter(r => r.file_name.toLowerCase().includes(currentSearch));
+        }
+
+        if (records.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+                    <h3>No records found</h3>
+                    <p>${allRecords.length === 0 ? 'Upload your first medical document using the button above.' : 'Try a different search or filter.'}</p>
+                </div>`;
+            return;
+        }
+
+        container.innerHTML = '';
+        records.forEach(record => {
+            const ic = getFileIcon(record.file_type);
+            const card = document.createElement('div');
+            card.className = 'record-card';
+            card.innerHTML = `
+                <div class="record-left">
+                    <div class="file-icon-box ${ic.cls}">${ic.icon}</div>
+                    <div class="file-meta">
+                        <h4 title="${record.file_name}">${record.file_name}</h4>
+                        <p>${formatDate(record.uploaded_at)} &bull; ${formatBytes(record.file_size)} &bull; ${record.file_type.toUpperCase()}</p>
+                        <span class="badge ${record.uploaded_by === 'doctor' ? 'doctor' : ''}">${record.category}${record.uploaded_by === 'doctor' ? ' &bull; By Doctor' : ''}</span>
+                    </div>
+                </div>
+                <div class="record-actions">
+                    <button class="btn-action btn-view-rec" onclick="previewRecord('${record.id}', '${record.file_name.replace(/'/g, "\\'")}', '${record.file_type}')">&#128065; Preview</button>
+                    <button class="btn-action btn-download-rec" onclick="downloadRecord('${record.id}', '${record.file_name.replace(/'/g, "\\'")}')">&#11015; Download</button>
+                    <button class="btn-action btn-delete-rec" onclick="deleteRecord('${record.id}', '${record.file_name.replace(/'/g, "\\'")}')">&#128465; Delete</button>
+                </div>`;
+            container.appendChild(card);
+        });
+    }
+
+    // ── Upload Modal ──
+    function openUploadModal() {
+        selectedFiles = [];
+        document.getElementById('fileInput').value = '';
+        document.getElementById('selectedFileInfo').style.display = 'none';
+        document.getElementById('btnSubmitUpload').disabled = true;
+        document.getElementById('uploadModal').classList.add('open');
+    }
+    function closeUploadModal() {
+        document.getElementById('uploadModal').classList.remove('open');
+    }
+
+    function initDropzone() {
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                selectedFiles = Array.from(fileInput.files);
+                showSelectedFiles();
+            }
+        });
+
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-over');
+            selectedFiles = Array.from(e.dataTransfer.files);
+            showSelectedFiles();
+        });
+    }
+
+    function showSelectedFiles() {
+        const info = document.getElementById('selectedFileInfo');
+        info.style.display = 'block';
+        info.innerText = selectedFiles.map(f => f.name + ' (' + formatBytes(f.size) + ')').join(', ');
+        document.getElementById('btnSubmitUpload').disabled = false;
+    }
+
+    async function submitUpload() {
+        if (!selectedFiles.length) return;
+        const btn = document.getElementById('btnSubmitUpload');
+        btn.disabled = true;
+        btn.innerText = 'Uploading...';
+        const category = document.getElementById('categorySelect').value;
+
+        let uploaded = 0;
+        for (const file of selectedFiles) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('patient_id', currentPatientId);
+            formData.append('category', category);
+            formData.append('uploaded_by', 'patient');
+
+            try {
+                const res = await fetch('/api/medical-records/upload', { method: 'POST', body: formData });
+                const result = await res.json();
+                if (result.success) { uploaded++; }
+                else { showError('Upload failed: ' + result.error); }
+            } catch (err) {
+                showError('Network error: ' + err.message);
+            }
+        }
+
+        btn.innerText = 'Upload File';
+        closeUploadModal();
+        if (uploaded > 0) {
+            showToast(uploaded === 1 ? '1 file uploaded successfully!' : uploaded + ' files uploaded!');
+            await loadRecords();
+        }
+    }
+
+    // ── Preview ──
+    async function previewRecord(id, name, type) {
+        document.getElementById('previewModal').classList.add('open');
+        document.getElementById('previewFileName').innerText = name;
+        document.getElementById('previewBody').innerHTML = '<div class="loading-spin"><div class="spinner"></div></div>';
+        currentPreviewUrl = null;
+        currentPreviewName = name;
+
+        try {
+            const res = await fetch('/api/medical-records/signed-url/' + id);
+            const result = await res.json();
+            if (!result.success) throw new Error(result.error);
+
+            currentPreviewUrl = result.url;
+            const imgTypes = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+            const body = document.getElementById('previewBody');
+
+            if (imgTypes.includes(type)) {
+                body.innerHTML = `<img src="${result.url}" alt="${name}" onerror="this.parentElement.innerHTML='<p style=color:var(--text-muted)>Could not load image.</p>'">`;
+            } else if (type === 'pdf') {
+                body.innerHTML = `<iframe src="${result.url}" title="${name}"></iframe>`;
+            } else {
+                body.innerHTML = `
+                    <div class="preview-unsupported">
+                        <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+                        <p style="font-size:16px;font-weight:700;color:var(--text-main);margin-bottom:8px;">${name}</p>
+                        <p>Preview not available for this file type. Click Download to open it.</p>
+                    </div>`;
+            }
+        } catch (err) {
+            document.getElementById('previewBody').innerHTML = '<p style="color:var(--danger);text-align:center;">Failed to load preview: ' + err.message + '</p>';
+        }
+    }
+
+    function closePreview() {
+        document.getElementById('previewModal').classList.remove('open');
+        document.getElementById('previewBody').innerHTML = '';
+        currentPreviewUrl = null;
+    }
+
+    function downloadCurrentPreview() {
+        if (!currentPreviewUrl) return;
+        const a = document.createElement('a');
+        a.href = currentPreviewUrl;
+        a.download = currentPreviewName || 'file';
+        a.target = '_blank';
+        a.click();
+    }
+
+    async function downloadRecord(id, name) {
+        try {
+            const res = await fetch('/api/medical-records/signed-url/' + id);
+            const result = await res.json();
+            if (!result.success) throw new Error(result.error);
+            const a = document.createElement('a');
+            a.href = result.url;
+            a.download = name;
+            a.target = '_blank';
+            a.click();
+        } catch (err) {
+            showError('Download failed: ' + err.message);
+        }
+    }
+
+    // ── Delete ──
+    async function deleteRecord(id, name) {
+        if (!confirm('Delete "' + name + '" from your vault? This cannot be undone.')) return;
+        try {
+            const res = await fetch('/api/medical-records/' + id, { method: 'DELETE' });
+            const result = await res.json();
+            if (result.success) {
+                showToast('Record deleted.');
+                await loadRecords();
+            } else {
+                showError(result.error || 'Delete failed.');
+            }
+        } catch (err) {
+            showError('Network error: ' + err.message);
+        }
+    }
+
+    // ── Toast ──
+    function showToast(msg, isError = false) {
+        const t = document.getElementById('toast');
+        t.innerText = msg;
+        t.className = 'toast show' + (isError ? ' error' : '');
+        setTimeout(() => { t.className = 'toast'; }, 3500);
+    }
+    function showError(msg) { showToast(msg, true); }
+
+    // Close modals on overlay click
+    document.getElementById('uploadModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeUploadModal(); });
+    document.getElementById('previewModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closePreview(); });
+</script>
+</body>
+</html>
