@@ -6,6 +6,7 @@
     <title>My Digital ID | DocSlot</title>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Libre+Barcode+39&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <style>
         :root {
             --teal-brand: #1B8378;
@@ -218,6 +219,23 @@
         .toast.show { transform: translateY(0); opacity: 1; }
         .toast-icon { width: 24px; height: 24px; background: var(--mint-action); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 
+        /* Date Picker Customization */
+        .date-input-wrapper { position: relative; }
+        .date-input-wrapper i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--teal-brand); width: 18px; pointer-events: none; }
+        .date-input-wrapper .form-control { padding-left: 44px; cursor: pointer; background: white; }
+        
+        .flatpickr-calendar { border-radius: 20px !important; box-shadow: 0 20px 40px rgba(0,0,0,0.1) !important; border: none !important; font-family: 'Inter', sans-serif !important; }
+        .flatpickr-day.selected { background: var(--teal-brand) !important; border-color: var(--teal-brand) !important; }
+
+        /* Blood Group Grid */
+        .blood-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .bg-option {
+            background: rgba(255,255,255,0.7); border: 1.5px solid rgba(27, 131, 120, 0.15);
+            border-radius: 12px; padding: 10px 0; font-size: 13px; font-weight: 700;
+            color: var(--text-main); text-align: center; cursor: pointer; transition: var(--transition);
+        }
+        .bg-option:hover { background: white; border-color: var(--teal-brand); box-shadow: 0 4px 10px rgba(27, 131, 120, 0.1); transform: translateY(-1px); }
+        .bg-option.active { background: var(--teal-brand); color: white; border-color: var(--teal-brand); box-shadow: 0 6px 15px rgba(27, 131, 120, 0.25); }
     </style>
 </head>
 <body>
@@ -308,24 +326,27 @@
                 <input type="tel" id="inp-phone" class="form-control" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
             </div>
 
-            <div style="display: flex; gap: 15px;">
-                <div class="form-group" style="flex: 1;">
+            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                <div class="form-group" style="flex: 1; min-width: 180px;">
                     <label>Date of Birth</label>
-                    <input type="date" id="inp-dob" class="form-control">
+                    <div class="date-input-wrapper">
+                        <i data-lucide="calendar"></i>
+                        <input type="text" id="inp-dob" class="form-control" placeholder="Select DOB">
+                    </div>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group" style="flex: 1.5; min-width: 220px;">
                     <label>Blood Group</label>
-                    <select id="inp-blood" class="form-control">
-                        <option value="Unknown">Select</option>
-                        <option value="A+">A+</option>
-                        <option value="A-">A-</option>
-                        <option value="B+">B+</option>
-                        <option value="B-">B-</option>
-                        <option value="O+">O+</option>
-                        <option value="O-">O-</option>
-                        <option value="AB+">AB+</option>
-                        <option value="AB-">AB-</option>
-                    </select>
+                    <input type="hidden" id="inp-blood" value="Unknown">
+                    <div class="blood-grid" id="blood-grid">
+                        <div class="bg-option" data-val="A+">A+</div>
+                        <div class="bg-option" data-val="A-">A-</div>
+                        <div class="bg-option" data-val="B+">B+</div>
+                        <div class="bg-option" data-val="B-">B-</div>
+                        <div class="bg-option" data-val="O+">O+</div>
+                        <div class="bg-option" data-val="O-">O-</div>
+                        <div class="bg-option" data-val="AB+">AB+</div>
+                        <div class="bg-option" data-val="AB-">AB-</div>
+                    </div>
                 </div>
             </div>
 
@@ -370,6 +391,7 @@
         <span id="toastText">Success!</span>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script>
         let currentProfile = null;
 
@@ -466,8 +488,35 @@
             document.getElementById('inp-name').value = name;
             document.getElementById('inp-email').value = email;
             document.getElementById('inp-phone').value = currentProfile.phone_number || '';
-            document.getElementById('inp-dob').value = currentProfile.dob || '';
-            document.getElementById('inp-blood').value = currentProfile.blood_group || 'Unknown';
+            
+            // Init Flatpickr
+            const dobInput = document.getElementById('inp-dob');
+            if (!dobInput._flatpickr) {
+                flatpickr("#inp-dob", {
+                    dateFormat: "Y-m-d",
+                    defaultDate: currentProfile.dob || null,
+                    maxDate: "today",
+                    disableMobile: true
+                });
+            } else {
+                dobInput._flatpickr.setDate(currentProfile.dob || null);
+            }
+
+            // Blood Group Logic
+            const savedBlood = currentProfile.blood_group || 'Unknown';
+            document.getElementById('inp-blood').value = savedBlood;
+            document.querySelectorAll('.bg-option').forEach(opt => {
+                if (opt.dataset.val === savedBlood) {
+                    opt.classList.add('active');
+                } else {
+                    opt.classList.remove('active');
+                }
+                opt.onclick = function() {
+                    document.querySelectorAll('.bg-option').forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById('inp-blood').value = this.dataset.val;
+                };
+            });
 
             // Roles
             if (role === 'doctor') {
