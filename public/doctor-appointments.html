@@ -10,6 +10,7 @@
     <style>
         :root {
             --brand-blue: #1667C2;
+            --brand-gradient: linear-gradient(135deg, #1667C2 0%, #0F4F95 100%);
             --accent-green: #34A853;
             --bg-light: #F3F8FF;
             --dark-surface: #0F4F95;
@@ -18,6 +19,9 @@
             --white: #FFFFFF;
             --border: rgba(22, 103, 194, 0.15);
             --shadow: 0 16px 40px rgba(22, 103, 194, 0.12);
+            --neo-bg: #F0F4F8;
+            --neo-shadow-light: #ffffff;
+            --neo-shadow-dark: #d1d9e6;
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Inter', sans-serif; background: var(--bg-light); color: var(--text-main); min-height: 100vh; }
@@ -28,8 +32,12 @@
         .logo-heart { width: 16px; height: 16px; transform: rotate(-45deg); color: var(--white); }
         .logo-text { font-size: 22px; font-weight: 800; color: var(--brand-blue); }
         .nav-links { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-        .nav-item { text-decoration: none; color: var(--text-muted); font-weight: 600; font-size: 14px; padding: 14px 18px; border-radius: 14px; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
-        .nav-item:hover, .nav-item.active { background: rgba(22, 103, 194, 0.08); color: var(--brand-blue); }
+        .nav-item { text-decoration: none; color: var(--text-muted); font-weight: 700; font-size: 14px; padding: 14px 18px; border-radius: 14px; display: flex; align-items: center; gap: 12px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .nav-item:hover { background: rgba(22, 103, 194, 0.05); color: var(--brand-blue); transform: translateX(5px); }
+        .nav-item.active { background: var(--brand-blue); color: #FFFFFF; box-shadow: 0 10px 20px rgba(22,103,194,0.2); }
+        .nav-item.active .lucide-icon { color: #FFFFFF; opacity: 1; }
+        .lucide-icon { width: 18px; height: 18px; stroke-width: 2.5px; opacity: 0.7; transition: 0.3s; }
+        .nav-item:hover .lucide-icon { opacity: 1; transform: scale(1.1); }
         .user-profile-card { margin-top: auto; padding: 18px; background: #EAF4FF; border-radius: 20px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); }
         .avatar { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; }
 
@@ -63,37 +71,71 @@
         .btn-action { padding: 10px 16px; border: none; border-radius: 12px; font-weight: 700; font-family: inherit; cursor: pointer; font-size: 13px; transition: 0.2s; }
         .btn-prescribe { background: var(--brand-blue); color: white; }
 
-        /* MODAL STYLES */
-        .rx-overlay { position:fixed;inset:0;background:rgba(16,42,72,0.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:9999; }
+        /* MODAL STYLES (NEUMORPHIC) */
+        .rx-overlay { position:fixed;inset:0;background:rgba(240, 244, 248, 0.85);backdrop-filter:blur(15px);display:none;align-items:center;justify-content:center;z-index:9999; animation: fadeIn 0.3s ease; }
         .rx-overlay.open { display:flex; }
-        .rx-box { background:#fff;border-radius:28px;padding:32px;width:560px;max-width:94vw;max-height:85vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,0.25); }
-        .rx-label { font-size:11px;font-weight:800;text-transform:uppercase;color:var(--brand-blue);margin:12px 0 6px 0;display:block; }
-        .rx-input { width:100%;padding:11px 15px;border:1.5px solid rgba(22,103,194,0.15);border-radius:12px;font-family:inherit;font-size:14px;outline:none;transition:0.2s; }
-        .rx-input:focus { border-color:var(--brand-blue); }
-        .med-block { background:#f7faff;border-radius:16px;padding:18px;margin-bottom:12px;border:1px solid rgba(22,103,194,0.08); position:relative; }
-        .med-remove { position:absolute;top:10px;right:10px;background:none;border:none;color:#e74c3c;font-size:22px;cursor:pointer;line-height:1; }
-        .rx-toast { position:fixed;bottom:24px;right:24px;padding:14px 24px;border-radius:14px;background:#0F4F95;color:#fff;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,0.2);opacity:0;transform:translateY(20px);transition:0.4s;z-index:10000;pointer-events:none; }
-        .rx-toast.show { opacity:1;transform:translateY(0); }
+        .rx-box { 
+            background: var(--neo-bg); border-radius: 40px; padding: 40px; width: 560px; max-width: 94vw; max-height: 85vh; overflow-y: auto; 
+            box-shadow: 20px 20px 60px var(--neo-shadow-dark), -20px -20px 60px var(--neo-shadow-light);
+            border: 1px solid rgba(255,255,255,0.4);
+            transform: scale(0.9); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .rx-overlay.open .rx-box { transform: scale(1); }
+        .rx-label { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--brand-blue); margin: 15px 0 8px 0; display: block; letter-spacing: 1.5px; }
+        .rx-input { 
+            width: 100%; padding: 14px 18px; border: none; border-radius: 16px; font-family: inherit; font-size: 14px; outline: none; transition: 0.3s; 
+            background: var(--neo-bg); color: var(--text-main);
+            box-shadow: inset 5px 5px 10px var(--neo-shadow-dark), inset -5px -5px 10px var(--neo-shadow-light);
+        }
+        .rx-input:focus { box-shadow: inset 8px 8px 16px var(--neo-shadow-dark), inset -8px -8px 16px var(--neo-shadow-light); }
+        .med-block { 
+            background: var(--neo-bg); border-radius: 20px; padding: 22px; margin-bottom: 18px; 
+            box-shadow: 6px 6px 12px var(--neo-shadow-dark), -6px -6px 12px var(--neo-shadow-light);
+            position: relative; border: 1px solid rgba(255,255,255,0.4);
+        }
+        .med-remove { position:absolute;top:12px;right:12px;background:none;border:none;color:#e74c3c;font-size:22px;cursor:pointer; transition: 0.3s; }
+        .med-remove:hover { transform: scale(1.2); }
+        
+        .rx-toast { 
+            position: fixed; bottom: 24px; right: 24px; padding: 18px 28px; border-radius: 20px; 
+            background: var(--neo-bg); color: var(--text-main); font-weight: 700; 
+            box-shadow: 8px 8px 16px var(--neo-shadow-dark), -8px -8px 16px var(--neo-shadow-light);
+            opacity: 0; transform: translateY(20px); transition: 0.4s; z-index: 10000; pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+        .rx-toast.show { opacity: 1; transform: translateY(0); }
 
         /* RECORDS MODAL */
-        .u-name { cursor:pointer; color:var(--brand-blue); text-decoration:underline; transition:0.2s; }
-        .u-name:hover { color:#0f3f7f; }
-        .dash-rec-item { display:flex; justify-content:space-between; align-items:center; padding:16px; border-radius:16px; background:#f8faff; border:1px solid rgba(22,103,194,0.08); margin-bottom:12px; transition:0.2s; }
-        .dash-rec-item:hover { background:#f0f7ff; transform:translateX(4px); }
+        .u-name { cursor:pointer; color:var(--brand-blue); font-weight: 700; text-decoration:none; transition:0.2s; }
+        .u-name:hover { text-decoration: underline; }
+        .dash-rec-item { 
+            display:flex; justify-content:space-between; align-items:center; padding:18px; border-radius:20px; 
+            background: var(--neo-bg); border:1.5px solid rgba(255,255,255,0.5); margin-bottom:15px; 
+            box-shadow: 4px 4px 10px var(--neo-shadow-dark), -4px -4px 10px var(--neo-shadow-light);
+            transition:0.3s; 
+        }
+        .dash-rec-item:hover { transform: translateX(5px); box-shadow: 8px 8px 16px var(--neo-shadow-dark), -8px -8px 16px var(--neo-shadow-light); }
 
         /* PREVIEW OVERLAY */
-        .dash-prev-overlay { position:fixed;inset:0;background:rgba(10,20,40,0.85);display:none;align-items:center;justify-content:center;z-index:10001; }
+        .dash-prev-overlay { position:fixed;inset:0;background:rgba(240, 244, 248, 0.9);backdrop-filter: blur(10px);display:none;align-items:center;justify-content:center;z-index:10001; }
         .dash-prev-overlay.open { display:flex; }
-        .dash-prev-box { background:#fff;border-radius:24px;width:90vw;max-width:900px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden; }
-        .dash-prev-body { flex:1; overflow:auto; padding:20px; display:flex; align-items:center; justify-content:center; min-height:400px; }
-        .dash-prev-body iframe { width:100%; height:600px; border:none; }
-        .dash-prev-body img { max-width:100%; max-height:620px; object-fit:contain; }
+        .dash-prev-box { 
+            background: var(--neo-bg); border-radius: 40px; width: 90vw; max-width: 1000px; max-height: 90vh; 
+            display: flex; flex-direction: column; overflow: hidden; 
+            box-shadow: 30px 30px 70px var(--neo-shadow-dark), -30px -30px 70px var(--neo-shadow-light);
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+        .dash-prev-body { flex:1; overflow:auto; padding:30px; display:flex; align-items:center; justify-content:center; min-height:400px; }
+        .dash-prev-body iframe { width:100%; height:700px; border:none; border-radius: 20px; box-shadow: inset 0 0 20px rgba(0,0,0,0.05); }
+        .dash-prev-body img { max-width:100%; max-height:720px; object-fit:contain; border-radius: 20px; box-shadow: 10px 10px 30px rgba(0,0,0,0.1); }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     </style>
 </head>
 <body>
     <script src="/theme.js"></script>
     <div class="doc-mobile-header">
-        <div class="logo-brand" style="display:flex; align-items:center; gap:10px;">
+        <div class="logo-brand" onclick="window.location.href='index.html'" style="display:flex; align-items:center; gap:10px; cursor:pointer;">
             <div class="logo-diamond" style="width:30px; height:30px;"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
             <span class="logo-text" style="font-size:18px;">DocSlot</span>
         </div>
@@ -101,19 +143,31 @@
             <span></span><span></span><span></span>
         </button>
     </div>
+    <script src="https://unpkg.com/lucide@latest"></script>
 
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-    <aside class="sidebar" id="doctorSidebar">
-        <a href="doctor-dashboard.html" class="logo-container">
+    <aside class="sidebar animate-right" id="doctorSidebar">
+        <a href="index.html" class="logo-container">
             <div class="logo-diamond"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
             <span class="logo-text">DocSlot</span>
         </a>
         <nav class="nav-links">
-            <a href="doctor-dashboard.html" class="nav-item"><span>&#128202;</span> Dashboard</a>
-            <a href="doctor-appointments.html" class="nav-item active"><span>&#128197;</span> Appointments</a>
-            <a href="#" class="nav-item"><span>&#128100;</span> Patients</a>
-            <a href="#" class="nav-item"><span>&#128203;</span> Reports</a>
+            <a href="doctor-dashboard.html" class="nav-item">
+                <i data-lucide="layout-dashboard" class="lucide-icon"></i> Dashboard
+            </a>
+            <a href="doctor-appointments.html" class="nav-item active">
+                <i data-lucide="calendar" class="lucide-icon"></i> Appointments
+            </a>
+            <a href="doctor-patients.html" class="nav-item">
+                <i data-lucide="users" class="lucide-icon"></i> Patients
+            </a>
+            <a href="doctor-reports.html" class="nav-item">
+                <i data-lucide="clipboard-list" class="lucide-icon"></i> Reports
+            </a>
+            <a href="#" class="nav-item">
+                <i data-lucide="settings" class="lucide-icon"></i> Settings
+            </a>
         </nav>
         <div class="user-profile-card">
             <img id="userAvatar" src="" class="avatar">
@@ -136,8 +190,9 @@
             </div>
         </header>
 
-        <div class="appointments-panel">
+        <div class="appointments-panel animate-up">
             <div class="panel-header">
+                <i data-lucide="list" style="color:var(--brand-blue); width:20px;height:20px;"></i>
                 <h2>Today's Patient List</h2>
             </div>
             <div id="aptList" class="appointment-list">
@@ -148,9 +203,11 @@
 
     <!-- RX MODAL -->
     <div class="rx-overlay" id="rxOverlay">
-        <div class="rx-box">
+        <div class="rx-box" style="background:var(--neo-bg); border-radius:40px; border:1px solid rgba(255,255,255,0.4); box-shadow:20px 20px 60px var(--neo-shadow-dark), -20px -20px 60px var(--neo-shadow-light); padding:40px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                <h2 style="font-family:'Playfair Display',serif; font-size:24px; color:var(--brand-blue);">&#128138; Prescribe</h2>
+                <h2 style="font-family:'Playfair Display',serif; font-size:24px; color:var(--brand-blue); display:flex; align-items:center; gap:10px;">
+                    <i data-lucide="pill" style="width:24px;height:24px;"></i> Prescribe
+                </h2>
                 <button onclick="closeRx()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted);">&times;</button>
             </div>
             <p id="rxPtLabel" style="font-weight:700; color:var(--text-main); margin-bottom:20px;">Patient: Loading...</p>
@@ -172,9 +229,11 @@
 
     <!-- PATIENT RECORDS MODAL -->
     <div class="rx-overlay" id="recOverlay">
-        <div class="rx-box">
+        <div class="rx-box" style="background:var(--neo-bg); border-radius:40px; border:1px solid rgba(255,255,255,0.4); box-shadow:20px 20px 60px var(--neo-shadow-dark), -20px -20px 60px var(--neo-shadow-light); padding:40px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                <h2 style="font-family:'Playfair Display',serif; font-size:24px; color:var(--brand-blue);">&#128194; Patient History</h2>
+                <h2 style="font-family:'Playfair Display',serif; font-size:24px; color:var(--brand-blue); display:flex; align-items:center; gap:10px;">
+                    <i data-lucide="folder-open" style="width:24px;height:24px;"></i> Patient History
+                </h2>
                 <button onclick="closeRec()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted);">&times;</button>
             </div>
             <p id="recPtLabel" style="font-weight:700; color:var(--text-main); margin-bottom:20px;">Records for: Loading...</p>
@@ -215,6 +274,7 @@
             document.getElementById('userAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(drName)}&background=1667C2&color=fff`;
 
             loadData();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         });
 
         async function loadData() {
@@ -239,13 +299,21 @@
             }
             list.innerHTML = data.map((a, i) => {
                 const isCancelled = a.status === 'Cancelled';
+                const isComp = a.status === 'Completed' || a.status === 'Ready';
+                
                 return `
-                <div class="appointment-item" style="${isCancelled ? 'opacity:0.6; pointer-events:none; filter:grayscale(1);' : ''}">
+                <div class="appointment-item animate-up" style="${isCancelled ? 'opacity:0.6; pointer-events:none; filter:grayscale(1);' : ''}; animation-delay: ${i*0.05}s;">
                     <div class="appointment-details">
                         <span class="appointment-title"><span class="u-name" onclick="openRec('${a.patient_id}', '${a.patient_name}')">${a.patient_name}</span></span>
                         <span class="appointment-meta">${a.appointment_time || 'Slot ' + (i+1)} &bull; ${a.purpose || 'Checkup'}</span>
                     </div>
-                    <button class="btn-action btn-prescribe" onclick="openRx('${a.patient_id}', '${a.id}', '${a.patient_name}')" ${isCancelled ? 'disabled' : ''}>💊 Prescribe</button>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        ${a.status === 'Confirmed' ? `<button class="btn-action" style="background:rgba(22,103,194,0.08); color:var(--brand-blue); border:1px solid rgba(22,103,194,0.2);" onclick="updateAptStatus('${a.id}', 'In Progress')"><i data-lucide="log-in" style="width:14px;height:14px;"></i> Check-In</button>` : ''}
+                        ${a.status === 'In Progress' ? `<button class="btn-action" style="background:rgba(52,168,83,0.08); color:var(--accent-green); border:1px solid rgba(52,168,83,0.2);" onclick="updateAptStatus('${a.id}', 'Completed')"><i data-lucide="check-circle" style="width:14px;height:14px;"></i> Check-Out</button>` : ''}
+                        <button class="btn-action btn-prescribe" onclick="openRx('${a.patient_id}', '${a.id}', '${a.patient_name}')" ${isCancelled ? 'disabled style="opacity:0.3"' : ''}>
+                             <i data-lucide="${isComp ? 'eye' : 'pill'}" style="width:14px;height:14px;"></i> ${isComp ? 'View Rx' : 'Prescribe'}
+                        </button>
+                    </div>
                     <span class="status-chip ${
                         a.status === 'Confirmed' ? 'status-confirmed' : 
                         (a.status === 'In Progress' ? 'status-in-progress' : 
@@ -254,6 +322,7 @@
                     }">${a.status || 'Confirmed'}</span>
                 </div>
             `}).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         function filterList() {

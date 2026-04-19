@@ -6,6 +6,24 @@ const nodemailer = require('nodemailer');
 const twilio = require('twilio');
 const multer = require('multer');
 const supabase = require('./config/supabase'); // Import your Supabase connection
+const { GoogleGenerativeAI } = require('@google/generative-ai');
+
+// --- Gemini Setup ---
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+
+// --- Multer Setup (Memory Storage for Supabase) ---
+const storage = multer.memoryStorage();
+const uploadAvatar = multer({ 
+    storage, 
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+    fileFilter: (req, file, cb) => {
+        if (!file.mimetype.startsWith('image/')) {
+            return cb(new Error('Only images are allowed'));
+        }
+        cb(null, true);
+    }
+});
+
 
 // --- Helper: Data Sanitization ---
 const toTitleCase = (str) => {
@@ -27,31 +45,72 @@ const formatDate = (date) => {
 };
 const getTodayString = () => formatDate(new Date());
 
-// --- Twilio WhatsApp Client ---
-let twilioClient = null;
-if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_ACCOUNT_SID.startsWith('AC') &&
-    process.env.TWILIO_AUTH_TOKEN && !process.env.TWILIO_AUTH_TOKEN.includes('your_auth')) {
-    twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
-    console.log('Twilio WhatsApp client initialized.');
-} else {
-    console.log('Twilio credentials not configured — WhatsApp reminders disabled.');
-}
-
-async function sendWhatsAppReminder(toPhone, message) {
-    if (!twilioClient) return false;
-    // Normalize: strip spaces/dashes and ensure it starts with +
+// --- Meta WhatsApp Cloud API Client ---
+async function sendWhatsAppReminder(toPhone, aptDetails) {
+    if (!process.env.META_WA_ACCESS_TOKEN || !process.env.META_WA_PHONE_NUMBER_ID) {
+        console.log('Meta credentials missing (META_WA_ACCESS_TOKEN or META_WA_PHONE_NUMBER_ID).');
+        return false;
+    }
+    
+    // Normalize: strip spaces/dashes and ensure country code
     let phone = toPhone.replace(/[\s\-()]/g, '');
-    if (!phone.startsWith('+')) phone = '+91' + phone; // default to India if no country code
+    if (phone.startsWith('+')) phone = phone.slice(1);
+    if (phone.length === 10) phone = '91' + phone; // default to India if no country code
+
     try {
-        await twilioClient.messages.create({
-            from: process.env.TWILIO_WHATSAPP_FROM,  // e.g. whatsapp:+14155238886
-            to: `whatsapp:${phone}`,
-            body: message
+        const response = await fetch(`https://graph.facebook.com/v19.0/${process.env.META_WA_PHONE_NUMBER_ID}/messages`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${process.env.META_WA_ACCESS_TOKEN}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                messaging_product: "whatsapp",
+                to: phone,
+                type: "template",
+                template: {
+                    name: "appointment_confirmation",
+                    language: {
+                        code: "en"
+                    },
+                    components: [
+                        {
+                            type: "header",
+                            parameters: [
+                                {
+                                    type: "image",
+                                    image: {
+                                        link: process.env.META_WA_HEADER_IMAGE_URL || "https://images.unsplash.com/photo-1538108149393-fbbd81895907?q=80&w=1000&auto=format&fit=crop"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            type: "body",
+                            parameters: [
+                                { type: "text", text: aptDetails.patient_name || "Patient" },
+                                { type: "text", text: aptDetails.date || "TBD" },
+                                { type: "text", text: aptDetails.doctor_name || "Doctor" },
+                                { type: "text", text: aptDetails.department || "General" },
+                                { type: "text", text: (aptDetails.tokenNumber || "").toString() }
+                            ]
+                        }
+                    ]
+                }
+            })
         });
-        console.log(`WhatsApp sent to ${phone}`);
+
+        const data = await response.json();
+        
+        if (!response.ok) {
+            console.error(`Meta API Error for ${phone}:`, JSON.stringify(data));
+            return false;
+        }
+
+        console.log(`Meta WhatsApp template sent to ${phone}`);
         return true;
     } catch (err) {
-        console.error(`WhatsApp failed for ${phone}:`, err.message);
+        console.error(`Meta WhatsApp request failed for ${phone}:`, err.message);
         return false;
     }
 }
@@ -273,20 +332,8 @@ app.get('/api/auth/google', async (req, res) => {
     }
 });
 
-// --- AUTH ROUTE: RESET PASSWORD ---
-app.post('/api/reset-password', async (req, res) => {
-    const { email } = req.body;
-    try {
-        const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: `http://localhost:${PORT}/profile.html`,
-        });
 
-        if (error) throw error;
-        res.json({ success: true, message: "Password reset email sent successfully!" });
-    } catch (err) {
-        res.status(400).json({ success: false, error: err.message });
-    }
-});
+// --- AUTH ROUTE: RESET PASSWORD (MOVED TO API/FORGOT-PASSWORD) ---
 
 // --- PROFILE ENTRY ROUTES ---
 app.get('/api/profile/:id', async (req, res) => {
@@ -325,7 +372,7 @@ app.post('/api/complete-profile', async (req, res) => {
     let { 
         id, full_name, email, role, phone_number, gender, specialty,
         state_medical_council, registration_number, year_of_registration,
-        clinic_name, clinic_address, pin_code 
+        clinic_name, clinic_address, pin_code, dob, blood_group
     } = req.body;
     
     // Sanitize
@@ -338,7 +385,7 @@ app.post('/api/complete-profile', async (req, res) => {
     try {
         const tableName = role === 'doctor' ? 'doctor_profiles' : 'patient_profiles';
 
-        let profileData = { id, full_name, email, role, phone_number };
+        let profileData = { id, full_name, email, role, phone_number, dob, blood_group };
         if (role === 'doctor') {
             profileData = {
                 ...profileData,
@@ -371,6 +418,72 @@ app.post('/api/complete-profile', async (req, res) => {
     }
 });
 
+// --- PROFILE: UPLOAD AVATAR WITH AI VERIFICATION ---
+app.post('/api/profile/upload-avatar', uploadAvatar.single('avatar'), async (req, res) => {
+    if (!req.file) return res.status(400).json({ success: false, error: 'No image uploaded' });
+    const { userId, role } = req.body;
+    if (!userId || !role) return res.status(400).json({ success: false, error: 'User ID and role are required' });
+
+    try {
+        console.log(`[Avatar] Received upload for ${userId}. Sending to Gemini for Human Face Verification...`);
+        // 1. AI Verification
+        if (!process.env.GEMINI_API_KEY) {
+            throw new Error("Server configuration error: Gemini API key missing!");
+        }
+        const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+        const imagePart = {
+            inlineData: {
+                data: req.file.buffer.toString("base64"),
+                mimeType: req.file.mimetype
+            }
+        };
+        const prompt = "Analyze this image. Does it clearly contain a real human face? Reply with EXACTLY the word YES or NO. No other text.";
+        
+        const aiResult = await model.generateContent([prompt, imagePart]);
+        const responseText = aiResult.response.text().trim().toUpperCase();
+        
+        console.log(`[Avatar] Gemini Verification Result: ${responseText}`);
+        
+        if (!responseText.includes("YES")) {
+            return res.status(400).json({ 
+                success: false, 
+                error: "AI Verification Failed: The image must clearly contain a real human face. Cartoon avatars or non-human objects are strictly rejected for profile integrity." 
+            });
+        }
+
+        // 2. Upload to Supabase Storage
+        const fileExt = req.file.originalname.split('.').pop();
+        const fileName = `${userId}-${Date.now()}.${fileExt}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage
+            .from('avatars')
+            .upload(fileName, req.file.buffer, {
+                contentType: req.file.mimetype,
+                upsert: true
+            });
+
+        if (uploadError) throw uploadError;
+
+        // 3. Get Public URL
+        const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(fileName);
+
+        // 4. Update Profile Table
+        const tableName = role === 'doctor' ? 'doctor_profiles' : 'patient_profiles';
+        const { error: dbError } = await supabase
+            .from(tableName)
+            .update({ avatar_url: publicUrl })
+            .eq('id', userId);
+
+        if (dbError) throw dbError;
+
+        console.log(`[Avatar] Successfully verified and uploaded for ${userId}. URL: ${publicUrl}`);
+        res.json({ success: true, avatarUrl: publicUrl, message: "Avatar updated and verified by AI!" });
+
+    } catch (err) {
+        console.error("[Avatar Upload Error]", err);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
 // --- HELPER: GET NEXT AVAILABLE 15-MIN SLOT ---
 async function getNextAvailableSlot(doctorName, date) {
     console.log(`[Slots] Calculating next slot for ${doctorName} on ${date}`);
@@ -394,47 +507,65 @@ async function getNextAvailableSlot(doctorName, date) {
         // 2. Clean up time strings (handle HH:mm:ss or HH:mm)
         const start = doc.start_time || '09:00:00';
         const end = doc.end_time || '17:00:00';
-        const breakList = new Set(doc.breaks || []);
+        
+        // Defensive check: ensure breaks is an array
+        const breaksArray = Array.isArray(doc.breaks) ? doc.breaks : [];
+        const breakList = new Set(breaksArray.map(b => (b || "").toString().toUpperCase()));
 
         console.log(`[Slots] Doctor ${doctorName} shift: ${start} - ${end}`);
 
         // 3. Get existing appointments for that doctor/date
         const normalizedName = doctorName.replace(/^Dr\.?\s*/i, '').trim();
-        const { data: existingApts } = await supabase
+        const { data: existingApts, error: aptErr } = await supabase
             .from('appointments')
             .select('appointment_time')
             .ilike('doctor_name', `%${normalizedName}%`)
             .eq('appointment_date', date)
             .neq('status', 'Cancelled');
 
-        const bookedTimes = new Set((existingApts || []).map(a => (a.appointment_time || "").toUpperCase()));
+        if (aptErr) console.error("[Slots] DB Error fetching appointments:", aptErr.message);
+
+        const bookedTimes = new Set((existingApts || []).map(a => (a.appointment_time || "").toString().toUpperCase()));
 
         // 4. Generate 15-min slots
-        // We use a dummy date for calculation
-        let [sH, sM] = start.split(':').map(Number);
-        let [eH, eM] = end.split(':').map(Number);
+        let [sH, sM] = start.split(':').map(val => parseInt(val) || 0);
+        let [eH, eM] = end.split(':').map(val => parseInt(val) || 0);
         
         let current = new Date(2000, 0, 1, sH, sM, 0);
         let endTime = new Date(2000, 0, 1, eH, eM, 0);
         
+        if (isNaN(current.getTime()) || isNaN(endTime.getTime())) {
+            console.error(`[Slots] Invalid time values: start=${start}, end=${end}`);
+            return "10:00 AM"; // Fallback to safe time
+        }
+
         if (endTime <= current) {
             endTime.setDate(endTime.getDate() + 1); // handle overnight shifts
         }
 
-        while (current < endTime) {
+        let iterations = 0;
+        const MAX_ITERATIONS = 200; // Safety limit to prevent freeze
+
+        while (current < endTime && iterations < MAX_ITERATIONS) {
+            iterations++;
             const timeStr = current.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
             
             // SKIP if it's already booked OR if it's a break slot
-            if (!bookedTimes.has(timeStr) && !breakList.map(b => b.toUpperCase()).includes(timeStr)) {
+            if (!bookedTimes.has(timeStr) && !breakList.has(timeStr)) {
                 console.log(`[Slots] Assigned: ${timeStr}`);
                 return timeStr; 
             }
             current.setMinutes(current.getMinutes() + 15);
         }
 
+        if (iterations >= MAX_ITERATIONS) {
+            console.error(`[Slots] MAX_ITERATIONS hit for ${doctorName} on ${date}. Possible corrupt shift data.`);
+            return "Full";
+        }
+
         return "Full"; 
     } catch (e) {
-        console.error("[Slots] Crash during calculation:", e.message);
+        console.error("[Slots] Crash during calculation:", e.stack || e.message);
         return "Error";
     }
 }
@@ -453,6 +584,10 @@ app.post('/api/appointments', async (req, res) => {
     }
     doctor_name = (doctor_name || "").trim();
     appointment_date = (appointment_date || "").trim();
+
+    if (!doctor_name || doctor_name === "Select Doctor" || doctor_name === "Select another doctor") {
+        return res.status(400).json({ success: false, error: "A valid doctor selection is required." });
+    }
 
     try {
         // Check if patient already has an appointment with this doctor on this specific date
@@ -509,18 +644,14 @@ app.post('/api/appointments', async (req, res) => {
 
         // --- Send Booking Confirmation (fire-and-forget, non-blocking) ---
         // Uses patient_phone from the appointment form directly
-        const waConfirm = '*DocSlot Booking Confirmed!*\n\n'
-            + 'Hello *' + patient_name + '*! Your appointment is booked.\n\n'
-            + '*Details:*\n'
-            + 'Date: ' + appointment_date + '\n'
-            + 'Doctor: ' + doctor_name + '\n'
-            + 'Department: ' + department + '\n'
-            + 'Token #: ' + tokenNumber + '\n\n'
-            + 'Please arrive 10 minutes early.\n\n'
-            + '_- DocSlot Team_';
-
         if (patient_phone) {
-            sendWhatsAppReminder(patient_phone, waConfirm).catch(() => {});
+            sendWhatsAppReminder(patient_phone, {
+                patient_name: patient_name,
+                date: appointment_date,
+                doctor_name: doctor_name,
+                department: department,
+                tokenNumber: tokenNumber
+            }).catch(() => {});
         }
 
         // Email confirmation (uses email from patient profile)
@@ -1018,7 +1149,7 @@ app.post('/api/prescriptions', async (req, res) => {
 // GET PATIENT'S PRESCRIPTIONS: GET /api/prescriptions/patient/:patientId
 app.get('/api/prescriptions/patient/:patientId', async (req, res) => {
     const { patientId } = req.params;
-    console.log('Fetching Rx for Patient UUID:', patientId);
+    // console.log('Fetching Rx for Patient UUID:', patientId); // Reduced logging
     
     try {
         const { data: prescriptions, error } = await supabase
@@ -1122,41 +1253,97 @@ app.get('/api/appointments/:userId', async (req, res) => {
 });
 
 // --- APPOINTMENTS ROUTE: CANCEL (Soft Delete) ---
+// --- APPOINTMENTS ROUTE: CANCEL (Soft Delete) with Limit ---
 app.delete('/api/appointments/:id', async (req, res) => {
     try {
         const aptId = req.params.id;
 
-        // 1. Fetch appointment details to check the time
+        // 1. Fetch appointment details to get patient_id
         const { data: apt, error: fetchErr } = await supabase
             .from('appointments')
-            .select('appointment_date, appointment_time, status')
+            .select('patient_id, appointment_date, appointment_time, status')
             .eq('id', aptId)
             .single();
 
         if (fetchErr || !apt) return res.status(404).json({ success: false, error: "Appointment not found." });
         if (apt.status === 'Cancelled') return res.status(400).json({ success: false, error: "Appointment is already cancelled." });
 
-        // 2. Calculate time difference
-        const aptDateTime = new Date(`${apt.appointment_date} ${apt.appointment_time}`);
-        const now = new Date();
-        const diffMs = aptDateTime - now;
-        const diffMins = diffMs / (1000 * 60);
+        const patientId = apt.patient_id;
 
-        // 3. Restriction: Cannot cancel within 5 minutes
-        if (diffMins < 5 && diffMins > -60) { // Also prevent cancelling if it's already started (up to 1hr past)
-            return res.status(400).json({ 
-                success: false, 
-                error: "Cannot cancel appointment within 5 minutes of the scheduled time. Please contact the clinic." 
-            });
-        }
+        // 2. CHECK CANCELLATION LIMIT (5 per day)
+        const todayStr = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+        const { data: profile, error: profileErr } = await supabase
+            .from('patient_profiles')
+            .select('daily_cancellation_count, last_cancellation_date')
+            .eq('id', patientId)
+            .maybeSingle();
 
-        const { error } = await supabase
-            .from('appointments')
-            .update({ status: 'Cancelled' })
-            .eq('id', aptId);
+        if (profile) {
+            let count = (profile.last_cancellation_date === todayStr) ? (profile.daily_cancellation_count || 0) : 0;
+            if (count >= 5) {
+                return res.status(403).json({ 
+                    success: false, 
+                    error: "Daily cancellation limit reached (5/5). Please contact support for further assistance." 
+                });
+            }
             
+            // Increment count for later
+            const newCount = count + 1;
+
+            // 3. Calculate time difference
+            const aptDateTime = new Date(`${apt.appointment_date} ${apt.appointment_time}`);
+            const now = new Date();
+            const diffMs = aptDateTime - now;
+            const diffMins = diffMs / (1000 * 60);
+
+            // 4. Restriction: Cannot cancel within 5 minutes
+            if (diffMins < 5 && diffMins > -60) {
+                return res.status(400).json({ 
+                    success: false, 
+                    error: "Cannot cancel appointment within 5 minutes of the scheduled time. Please contact the clinic." 
+                });
+            }
+
+            // 5. Update Appointment AND Profile
+            const { error: cancelErr } = await supabase
+                .from('appointments')
+                .update({ status: 'Cancelled' })
+                .eq('id', aptId);
+            
+            if (cancelErr) throw cancelErr;
+
+            await supabase
+                .from('patient_profiles')
+                .update({ 
+                    daily_cancellation_count: newCount, 
+                    last_cancellation_date: todayStr 
+                })
+                .eq('id', patientId);
+
+            res.json({ success: true, message: "Appointment cancelled successfully", remaining: 5 - newCount });
+        } else {
+            // Fallback if profile not found (unlikely)
+            res.status(404).json({ success: false, error: "Patient profile not found." });
+        }
+    } catch (err) {
+        res.status(400).json({ success: false, error: err.message });
+    }
+});
+
+// GET PATIENT CANCELLATION STATUS
+app.get('/api/patient/:id/cancellation-status', async (req, res) => {
+    try {
+        const todayStr = new Date().toISOString().split('T')[0];
+        const { data: profile, error } = await supabase
+            .from('patient_profiles')
+            .select('daily_cancellation_count, last_cancellation_date')
+            .eq('id', req.params.id)
+            .maybeSingle();
+
         if (error) throw error;
-        res.json({ success: true, message: "Appointment cancelled successfully" });
+        
+        const count = (profile && profile.last_cancellation_date === todayStr) ? (profile.daily_cancellation_count || 0) : 0;
+        res.json({ success: true, count: count, remaining: Math.max(0, 5 - count) });
     } catch (err) {
         res.status(400).json({ success: false, error: err.message });
     }
@@ -1222,7 +1409,7 @@ app.get('/api/doctor-patients', async (req, res) => {
     try {
         const { data, error } = await supabase
             .from('appointments')
-            .select('patient_name, patient_age, appointment_date, purpose, status')
+            .select('patient_id, patient_name, patient_age, appointment_date, purpose, status')
             .ilike('doctor_name', `%${normalizedName}%`)
             .order('created_at', { ascending: false });
 
@@ -1233,6 +1420,7 @@ app.get('/api/doctor-patients', async (req, res) => {
         data.forEach(apt => {
             if (!patientsMap[apt.patient_name]) {
                 patientsMap[apt.patient_name] = {
+                    id: apt.patient_id,
                     name: apt.patient_name,
                     age: apt.patient_age || 'N/A',
                     lastVisit: apt.appointment_date,
@@ -1518,18 +1706,68 @@ app.get('/api/test-reminder', async (req, res) => {
 });
 
 // --- FORGOT PASSWORD ROUTE ---
+// --- FORGOT PASSWORD ROUTE (CUSTOM EMAIL) ---
 app.post('/api/forgot-password', async (req, res) => {
     const { email } = req.body;
     if (!email) return res.status(400).json({ success: false, error: 'Email is required.' });
 
     try {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: `http://localhost:${PORT}/reset-password.html`
+        // Step 1: Generate secure recovery link via Supabase Admin
+        const { data, error: linkError } = await supabase.auth.admin.generateLink({
+            type: 'recovery',
+            email,
+            options: { redirectTo: `http://localhost:${PORT}/reset-password.html` }
         });
-        if (error) return res.status(400).json({ success: false, error: error.message });
-        res.json({ success: true, message: 'Password reset link sent! Check your email.' });
+
+        if (linkError) return res.status(400).json({ success: false, error: linkError.message });
+
+        const resetLink = data.properties.action_link;
+
+        // Step 2: Construct Premium HTML Email Template
+        const htmlContent = `
+            <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background-color: #f7fafc; color: #1a202c;">
+                <div style="background-color: #ffffff; padding: 40px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); text-align: center; border: 1px solid #e2e8f0;">
+                    
+                    <!-- Logo Header -->
+                    <div style="margin-bottom: 30px;">
+                        <div style="width: 50px; height: 50px; background: #1667C2; border-radius: 12px; transform: rotate(45deg); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+                            <span style="color: white; transform: rotate(-45deg); font-weight: bold; font-size: 24px;">\u2764</span>
+                        </div>
+                        <h1 style="color: #1667C2; font-size: 26px; font-weight: 800; margin: 0; letter-spacing: -0.5px;">DocSlot</h1>
+                        <p style="color: #718096; text-transform: uppercase; font-size: 11px; letter-spacing: 1.5px; font-weight: 700; margin-top: 5px;">Security Services</p>
+                    </div>
+
+                    <h2 style="font-family: 'Times New Roman', serif; font-size: 24px; color: #2d3748; margin-bottom: 15px;">Secure Password Reset</h2>
+                    <p style="font-size: 15px; color: #4a5568; line-height: 1.6; margin-bottom: 30px;">
+                        A recovery authorization has been requested for your medical portal account. To proceed with the credentials update, please use the button below. This link is valid for 1 hour.
+                    </p>
+
+                    <a href="${resetLink}" style="display: inline-block; padding: 16px 36px; background-color: #1667C2; color: #ffffff; text-decoration: none; font-weight: 800; border-radius: 14px; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; box-shadow: 0 8px 20px rgba(22, 103, 194, 0.25);">
+                        Authorize Reset &rarr;
+                    </a>
+
+                    <div style="margin-top: 40px; padding-top: 30px; border-top: 1px solid #edf2f7; text-align: center;">
+                        <p style="font-size: 12px; color: #a0aec0; margin-bottom: 4px;">If you did not request this, please ignore this email or contact clinic support.</p>
+                        <p style="font-size: 11px; color: #cbd5e0;">&copy; 2026 DocSlot Health Systems. All rights reserved.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // Step 3: Send via NodeMailer
+        await transporter.sendMail({
+            from: `"DocSlot Security" <${process.env.EMAIL_USER}>`,
+            to: email,
+            subject: 'Authorized Password Reset - DocSlot',
+            html: htmlContent,
+            text: `Authorized Reset: ${resetLink}`
+        });
+
+        res.json({ success: true, message: 'Custom reset link sent! Check your inbox.' });
+
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        console.error("[Auth] Reset failed:", err.message);
+        res.status(500).json({ success: false, error: "System error occurred during reset." });
     }
 });
 
@@ -1641,6 +1879,16 @@ setInterval(async () => {
         console.error("[SmartQueue] Error in background automation:", e.message);
     }
 }, 60000); // Check every minute
+
+// --- GLOBAL ERROR HANDLER ---
+app.use((err, req, res, next) => {
+    if (err) {
+        console.error("Global Error Handler caught:", err.message);
+        res.status(err.status || 500).json({ success: false, error: err.message || "Internal Server Error" });
+    } else {
+        next();
+    }
+});
 
 // Start the server
 app.listen(PORT, () => {

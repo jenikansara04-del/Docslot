@@ -6,26 +6,35 @@
     <title>Patient Dashboard | DocSlot</title>
     
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
         :root {
             --brand-blue: #1667C2;
+            --brand-gradient: linear-gradient(135deg, #1667C2 0%, #0F4F95 100%);
             --accent-green: #34A853;
-            --bg-light: #F3F8FF;
-            --surface-blue: #0F4F95;
+            --bg-glass: rgba(255, 255, 255, 0.7);
+            --bg-main: #F0F4F8;
+            --surface: #FFFFFF;
             --text-main: #102A48;
-            --text-muted: #5A7DAF;
-            --white: #FFFFFF;
-            --border: rgba(22, 103, 194, 0.15);
-            --shadow: 0 10px 30px rgba(22, 103, 194, 0.12);
+            --text-muted: #64748B;
+            --border: rgba(22, 103, 194, 0.1);
+            --shadow-premium: 0 20px 40px rgba(0, 0, 0, 0.05);
+            --neo-bg: #F0F4F8;
+            --neo-shadow-light: #ffffff;
+            --neo-shadow-dark: #d1d9e6;
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+        .lucide-icon { width: 22px; height: 22px; stroke-width: 2.5px; vertical-align: middle; }
+        .nav-item .lucide-icon { width: 18px; height: 18px; opacity: 0.8; transition: 0.3s; }
+        .nav-item:hover .lucide-icon, .nav-item.active .lucide-icon { opacity: 1; transform: scale(1.1); }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; transition: all 0.3s ease; }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg-light);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-main);
             color: var(--text-main);
             height: 100vh;
             display: flex;
@@ -35,101 +44,136 @@
         /* --- SIDEBAR --- */
         .sidebar {
             width: 280px;
-            background: var(--white);
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(25px);
             border-right: 1px solid var(--border);
             padding: 40px 24px;
             display: flex;
             flex-direction: column;
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.02);
         }
 
         .logo-container {
             display: flex;
             align-items: center;
             gap: 12px;
-            margin-bottom: 40px;
+            margin-bottom: 50px;
             text-decoration: none;
         }
 
         .logo-diamond {
             background: var(--brand-blue);
-            width: 36px; height: 36px; border-radius: 10px;
+            width: 40px; height: 40px; border-radius: 12px;
             transform: rotate(45deg);
             display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 16px rgba(22, 103, 194, 0.3);
         }
 
-        .logo-heart { width: 16px; height: 16px; transform: rotate(-45deg); color: var(--white); }
-        .logo-text { font-size: 22px; font-weight: 800; color: var(--brand-blue); letter-spacing: -0.5px; }
+        .logo-heart { width: 18px; height: 18px; transform: rotate(-45deg); color: #FFFFFF; }
+        .logo-text { font-family: 'Outfit', sans-serif; font-size: 26px; font-weight: 800; color: var(--brand-blue); letter-spacing: -1px; }
 
-        .nav-links { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .nav-links { flex: 1; display: flex; flex-direction: column; gap: 10px; }
         .nav-item {
-            text-decoration: none; color: var(--text-muted); font-weight: 600; font-size: 14px;
-            padding: 14px 18px; border-radius: 14px; display: flex; align-items: center; gap: 12px;
-            transition: 0.2s;
+            text-decoration: none; color: var(--text-muted); font-weight: 700; font-size: 14px;
+            padding: 16px 20px; border-radius: 18px; display: flex; align-items: center; gap: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .nav-item:hover, .nav-item.active { background: rgba(22, 103, 194, 0.08); color: var(--brand-blue); }
+        .nav-item:hover { background: rgba(22, 103, 194, 0.05); color: var(--brand-blue); transform: translateX(5px); }
+        .nav-item.active { background: var(--brand-blue); color: #FFFFFF; box-shadow: 0 10px 20px rgba(22, 103, 194, 0.2); }
 
         .user-profile-card {
             margin-top: auto;
-            padding: 18px;
-            background: #EAF4FF;
-            border-radius: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 24px;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
             border: 1px solid var(--border);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.03);
         }
 
-        .avatar { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; }
+        .avatar { width: 44px; height: 44px; border-radius: 14px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
 
         /* --- MAIN CONTENT --- */
-        .main-content { flex: 1; padding: 40px 50px; overflow-y: auto; }
-        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px; }
+        .main-content { flex: 1; padding: 40px 60px; overflow-y: auto; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 45px; }
         
-        .welcome-msg h1 { font-family: 'Playfair Display', serif; font-size: 34px; color: var(--dark-surface); }
-        .welcome-msg p { color: var(--text-muted); font-size: 15px; margin-top: 4px; }
+        .welcome-msg h1 { font-family: 'Outfit', sans-serif; font-size: 38px; font-weight: 800; color: var(--text-main); letter-spacing: -1px; }
+        .welcome-msg p { color: var(--text-muted); font-size: 16px; font-weight: 500; margin-top: 6px; }
 
         /* --- DASHBOARD ELEMENTS --- */
-        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
         
         .card-live {
-            background: linear-gradient(180deg, #1D5BB7 0%, #10407F 100%);
-            color: var(--white); padding: 28px; border-radius: 32px; box-shadow: 0 18px 30px rgba(16, 64, 127, 0.2);
-            display: grid; gap: 20px; min-height: auto;
+            background: var(--brand-gradient);
+            color: #FFFFFF; padding: 35px; border-radius: 40px; 
+            box-shadow: 0 25px 50px rgba(16, 64, 127, 0.2);
+            display: grid; gap: 25px; min-height: auto;
+            position: relative; overflow: hidden;
+        }
+        .card-live::before {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            pointer-events: none;
         }
 
-        .card-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.75); margin-bottom: 12px; display: block; }
+        .card-label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; color: rgba(255,255,255,0.7); margin-bottom: 12px; display: block; }
         .queue-head { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
         .queue-metric { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
-        .q-number { font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -2px; }
-        .q-context { font-size: 16px; opacity: 0.9; font-weight: 500; }
+        .q-number { font-family: 'Outfit', sans-serif; font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -3px; }
+        .q-context { font-size: 18px; opacity: 0.9; font-weight: 600; }
         .status-chip {
-            display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
-            background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.18); font-size: 13px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 20px;
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2); font-size: 14px; font-weight: 800;
         }
-        .queue-summary { display: grid; gap: 14px; }
-        .queue-item { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; background: rgba(255,255,255,0.08); border-radius: 22px; border: 1px solid rgba(255,255,255,0.12); }
-        .queue-item-title { color: rgba(255,255,255,0.92); font-weight: 600; font-size: 14px; }
-        .queue-item-value { font-size: 15px; font-weight: 800; }
+        .queue-summary { display: grid; gap: 16px; }
+        .queue-item { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; background: rgba(255,255,255,0.1); border-radius: 24px; border: 1px solid rgba(255,255,255,0.15); }
+        .queue-item-title { color: rgba(255,255,255,0.9); font-weight: 600; font-size: 15px; }
+        .queue-item-value { font-size: 16px; font-weight: 800; }
 
-        .stats-group { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .health-card { background: var(--white); padding: 24px; border-radius: 28px; box-shadow: var(--shadow); border: 1px solid rgba(22,103,194,0.08); transition: transform 0.25s ease; display: grid; gap: 18px; }
-        .health-card:hover { transform: translateY(-3px); }
-        .health-card-header { display: flex; align-items: center; gap: 14px; }
-        .health-card-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; color: var(--brand-blue); background: rgba(22, 103, 194, 0.08); }
-        .health-card-title { font-weight: 700; color: var(--text-main); }
-        .health-card-value { font-size: 32px; font-weight: 800; line-height: 1; }
-        .health-card-detail { color: var(--text-muted); font-size: 13px; line-height: 1.7; }
+        .stats-group { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .health-card { background: var(--surface); padding: 28px; border-radius: 32px; box-shadow: var(--shadow-premium); border: 1px solid rgba(255,255,255,0.5); display: grid; gap: 20px; }
+        .health-card:hover { transform: translateY(-5px) scale(1.02); box-shadow: 0 30px 60px rgba(0,0,0,0.08); }
+        .health-card-header { display: flex; align-items: center; gap: 16px; }
+        .health-card-icon { width: 50px; height: 50px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; color: var(--brand-blue); background: rgba(22, 103, 194, 0.08); }
+        .health-card-title { font-weight: 800; font-size: 15px; color: var(--text-main); }
+        .health-card-value { font-family: 'Outfit', sans-serif; font-size: 36px; font-weight: 800; line-height: 1; color: var(--brand-blue); }
+        .health-card-detail { color: var(--text-muted); font-size: 13px; font-weight: 600; line-height: 1.6; }
 
         /* APPOINTMENTS */
-        .apt-row { 
-            background: var(--white); padding: 20px 28px; border-radius: 24px; 
-            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-            margin-bottom: 16px; box-shadow: var(--shadow); transition: 0.3s;
-            cursor: pointer;
-            border-left: 5px solid transparent;
+        .section-header { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 800; margin-bottom: 25px; color: var(--text-main); }
+
+        .wait-time-badge { background: rgba(22, 103, 194, 0.08); border: 1px solid var(--border); padding: 12px 20px; border-radius: 20px; text-align: center; }
+        .wait-time-badge span:first-child { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 4px; }
+        .wait-time-badge span.time { font-family: 'Outfit', sans-serif; font-size: 26px; font-weight: 800; color: var(--brand-blue); }
+
+        .queue-badge { 
+            background: var(--brand-blue); color: #FFFFFF; padding: 12px 24px; border-radius: 20px; 
+            box-shadow: 0 10px 20px rgba(22, 103, 194, 0.2); display: flex; align-items: center; gap: 10px;
         }
-        .apt-row:hover { transform: translateX(8px); background: #f0f7ff !important; }
-        .apt-row.active-selection { border-left-color: var(--brand-blue) !important; background: #eef7ff !important; }
+        .queue-badge .token-num { font-family: 'Outfit', sans-serif; font-size: 24px; font-weight: 900; }
+        .queue-badge .token-label { font-size: 11px; font-weight: 700; text-transform: uppercase; opacity: 0.9; }
+
+        .pulse-dot { width: 10px; height: 10px; background: #34A853; border-radius: 50%; box-shadow: 0 0 0 rgba(52, 168, 83, 0.4); animation: pulse-ring 2s infinite; }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 168, 83, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(52, 168, 83, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 168, 83, 0); }
+        }
+
+        .prescription-box { margin-top: 20px; padding: 20px; background: rgba(22, 103, 194, 0.04); border-radius: 20px; border: 2px dashed var(--border); width: 100%; transition: 0.3s; }
+        .prescription-box:hover { background: rgba(22, 103, 194, 0.06); border-color: var(--brand-blue); }
+        
+        .apt-row { 
+            background: var(--surface); padding: 25px 35px; border-radius: 32px; 
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+            margin-bottom: 20px; box-shadow: var(--shadow-premium); transition: all 0.4s var(--transition);
+            cursor: pointer; position: relative;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .apt-row:hover { transform: translateX(10px); background: #fbfdff !important; border-color: var(--brand-blue); }
+        .apt-row.active-selection { border-left: 8px solid var(--brand-blue); }
 
         .date-badge { 
             width: 60px; height: 64px; background: #E8F4FF; border-radius: 18px; 
@@ -138,36 +182,113 @@
         }
 
         .btn-action { 
-            background: var(--dark-surface); color: var(--white); border: none; 
-            padding: 12px 24px; border-radius: 12px; font-weight: 700; cursor: pointer;
-            transition: 0.2s;
+            background: var(--brand-blue); color: #FFFFFF; border: none; 
+            padding: 14px 28px; border-radius: 16px; font-weight: 800; cursor: pointer;
+            transition: all 0.3s var(--transition);
+            box-shadow: 0 8px 16px rgba(22, 103, 194, 0.15);
         }
+        .btn-action:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(22, 103, 194, 0.25); }
 
-        .status-pill { font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 20px; display: inline-block; }
-        .status-confirmed { background: #E8F8EE; color: #34A853; }
-        .status-in-progress { background: #FFF9E6; color: #F1C40F; border: 1px solid rgba(241, 196, 15, 0.3); animation: pulse 2s infinite; }
-        .status-completed { background: #E8F8EE; color: #34A853; text-decoration: line-through; }
-        .status-cancelled { background: #FDE8E8; color: #E74C3C; opacity: 1; }
+        .status-pill { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 6px 14px; border-radius: 20px; display: inline-block; }
+        .status-confirmed { background: #DCFCE7; color: #166534; }
+        .status-in-progress { background: #FEF3C7; color: #92400E; animation: pulse 2s infinite; }
+        .status-completed { background: #F1F5F9; color: #475569; }
+        .status-cancelled { background: #FEE2E2; color: #991B1B; }
 
         @keyframes pulse {
-            0% { opacity: 1; }
-            50% { opacity: 0.6; }
-            100% { opacity: 1; }
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(0.98); }
+            100% { opacity: 1; transform: scale(1); }
         }
 
-        .med-item { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; padding: 12px; background: #E8F8EE; border-radius: 16px; border-left: 4px solid var(--accent-green); }
-        .doc-slot { border: 1px dashed var(--border); padding: 15px; border-radius: 20px; text-align: center; }
+        .med-item { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; padding: 18px; background: rgba(52, 168, 83, 0.05); border-radius: 20px; border-left: 5px solid var(--accent-green); }
+        .doc-slot { 
+            background: #FFFFFF; border: 2px dashed var(--border); padding: 25px; border-radius: 24px; 
+            text-align: center; transition: all 0.3s ease;
+        }
+        .doc-slot:hover { border-color: var(--brand-blue); background: rgba(22, 103, 194, 0.02); }
 
-        /* --- RATING MODAL --- */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(16, 42, 72, 0.6); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        /* --- NEOMORPHIC MODAL --- */
+        .neo-modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(240, 244, 248, 0.85); backdrop-filter: blur(15px);
+            display: none; align-items: center; justify-content: center; z-index: 2000;
+            animation: fadeIn 0.4s ease;
+        }
+        .neo-modal-overlay.active { display: flex; }
+        .neo-card {
+            background: var(--neo-bg);
+            width: 440px; padding: 50px 40px; border-radius: 40px;
+            box-shadow: 20px 20px 60px var(--neo-shadow-dark), -20px -20px 60px var(--neo-shadow-light);
+            text-align: center; border: 1px solid rgba(255,255,255,0.4);
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .neo-modal-overlay.active .neo-card { transform: translateY(0); opacity: 1; }
+        
+        .neo-icon {
+            width: 80px; height: 80px; margin: 0 auto 30px;
+            background: var(--neo-bg); border-radius: 50%;
+            box-shadow: 8px 8px 16px var(--neo-shadow-dark), -8px -8px 16px var(--neo-shadow-light);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px; color: #EF4444;
+        }
+        .neo-title { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 800; color: var(--text-main); margin-bottom: 15px; }
+        .neo-text { color: var(--text-muted); font-size: 16px; line-height: 1.6; margin-bottom: 30px; }
+        .neo-limit-badge {
+            display: inline-block; padding: 12px 24px; border-radius: 20px;
+            background: var(--neo-bg); box-shadow: inset 6px 6px 12px var(--neo-shadow-dark), inset -6px -6px 12px var(--neo-shadow-light);
+            font-size: 14px; font-weight: 800; color: var(--brand-blue); margin-bottom: 35px;
+        }
+        .neo-btn-group { display: flex; gap: 20px; justify-content: center; }
+        .neo-btn {
+            flex: 1; padding: 18px; border-radius: 22px; border: none;
+            font-size: 15px; font-weight: 800; cursor: pointer; transition: 0.3s;
+            background: var(--neo-bg); box-shadow: 8px 8px 16px var(--neo-shadow-dark), -8px -8px 16px var(--neo-shadow-light);
+        }
+        .neo-btn:active { box-shadow: inset 4px 4px 8px var(--neo-shadow-dark), inset -4px -4px 8px var(--neo-shadow-light); transform: scale(0.98); }
+        .neo-btn-danger { color: #EF4444; }
+        .neo-btn-primary { color: var(--brand-blue); }
+
+        /* --- RATING MODAL (Premium Upgrade) --- */
+        .modal-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(16, 42, 72, 0.4); backdrop-filter: blur(12px); 
+            display: none; align-items: center; justify-content: center; z-index: 1000; 
+            animation: fadeIn 0.3s ease;
+        }
         .modal-overlay.active { display: flex; }
-        .rating-card { background: var(--white); padding: 40px; border-radius: 32px; width: 450px; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,0.2); }
-        .stars { display: flex; justify-content: center; gap: 10px; margin: 25px 0; font-size: 35px; }
-        .star { cursor: pointer; color: #ddd; transition: 0.2s; }
-        .star.selected { color: #FFD700; }
-        .review-text { width: 100%; height: 100px; border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 20px; resize: none; font-family: inherit; font-size: 14px; }
-        .v-submit { background: var(--brand-blue); color: var(--white); border: none; padding: 16px; border-radius: 14px; font-weight: 700; cursor: pointer; transition: 0.2s; }
-        .v-submit:hover { background: var(--dark-surface); }
+        .rating-card { 
+            background: var(--neo-bg); padding: 50px 40px; border-radius: 40px; width: 480px; 
+            text-align: center; 
+            box-shadow: 20px 20px 60px var(--neo-shadow-dark), -20px -20px 60px var(--neo-shadow-light);
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+        .stars { 
+            display: flex; justify-content: center; gap: 15px; margin: 30px 0; font-size: 40px; 
+            padding: 15px; border-radius: 20px;
+            background: var(--neo-bg); box-shadow: inset 6px 6px 12px var(--neo-shadow-dark), inset -6px -6px 12px var(--neo-shadow-light);
+        }
+        .star { cursor: pointer; color: #E2E8F0; transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .star:hover { transform: scale(1.2); }
+        .star.selected { color: #FBBF24; text-shadow: 0 0 15px rgba(251, 191, 36, 0.5); }
+        .review-text { 
+            width: 100%; height: 120px; border: none; border-radius: 24px; padding: 20px; 
+            margin-bottom: 30px; resize: none; font-family: inherit; font-size: 15px; 
+            background: var(--neo-bg); color: var(--text-main);
+            box-shadow: inset 6px 6px 12px var(--neo-shadow-dark), inset -6px -6px 12px var(--neo-shadow-light);
+        }
+        .review-text:focus { outline: none; box-shadow: inset 8px 8px 16px var(--neo-shadow-dark), inset -8px -8px 16px var(--neo-shadow-light); }
+        .v-submit { 
+            width: 100%; background: var(--neo-bg); color: var(--brand-blue); border: none; padding: 20px; 
+            border-radius: 22px; font-weight: 800; cursor: pointer; transition: 0.3s; 
+            box-shadow: 8px 8px 16px var(--neo-shadow-dark), -8px -8px 16px var(--neo-shadow-light);
+        }
+        .v-submit:hover { transform: translateY(-2px); color: var(--accent-green); }
+        .v-submit:active { box-shadow: inset 4px 4px 8px var(--neo-shadow-dark), inset -4px -4px 8px var(--neo-shadow-light); transform: scale(0.98); }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     </style>
 </head>
 <body>
@@ -180,11 +301,21 @@
         </a>
 
         <nav class="nav-links">
-            <a href="#" class="nav-item active"><span>&#128202;</span> Dashboard</a>
-            <a href="appointment.html" class="nav-item"><span>&#128197;</span> Book Slot</a>
-            <a href="medicalvault.html" class="nav-item"><span>&#128194;</span> Medical Vault</a>
-            <a href="#" class="nav-item"><span>&#128172;</span> Messages</a>
-            <a href="#" class="nav-item"><span>&#9881;&#65039;</span> Settings</a>
+            <a href="myappointment.html" class="nav-item active">
+                <i data-lucide="layout-dashboard" class="lucide-icon"></i> Dashboard
+            </a>
+            <a href="appointment.html" class="nav-item">
+                <i data-lucide="calendar" class="lucide-icon"></i> Book Slot
+            </a>
+            <a href="medicalvault.html" class="nav-item">
+                <i data-lucide="folder-heart" class="lucide-icon"></i> Medical Vault
+            </a>
+            <a href="#" class="nav-item">
+                <i data-lucide="message-square" class="lucide-icon"></i> Messages
+            </a>
+            <a href="profile.html" class="nav-item">
+                <i data-lucide="settings" class="lucide-icon"></i> Settings
+            </a>
         </nav>
 
         <div class="user-profile-card">
@@ -202,7 +333,9 @@
                 <h1 id="welcomeHeader">Welcome Back!</h1>
                 <p>Healthcare that moves with you.</p>
             </div>
-            <button class="btn-notif" style="background:var(--white); border:1px solid var(--border); padding:10px; border-radius:12px; cursor:pointer; font-size:20px;">&#128276;</button>
+            <button class="btn-notif" style="background:var(--white); border:1px solid var(--border); padding:10px; border-radius:12px; cursor:pointer; display: flex; align-items: center; justify-content: center;">
+                <i data-lucide="bell" class="lucide-icon" style="color: var(--brand-blue);"></i>
+            </button>
         </header>
 
         <div class="dashboard-grid">
@@ -237,7 +370,7 @@
                 <!-- 1. Upcoming Check-In -->
                 <div class="health-card">
                     <div class="health-card-header">
-                        <div class="health-card-icon">&#128197;</div>
+                        <div class="health-card-icon"><i data-lucide="calendar" class="lucide-icon"></i></div>
                         <div>
                             <div class="health-card-title">Upcoming Check-In</div>
                             <div class="health-card-detail" id="dash-next-checkin-text">Loading next visit...</div>
@@ -249,7 +382,7 @@
                 <!-- 2. Vault Documents -->
                 <div class="health-card">
                     <div class="health-card-header">
-                        <div class="health-card-icon">&#128194;</div>
+                        <div class="health-card-icon"><i data-lucide="folder" class="lucide-icon"></i></div>
                         <div>
                             <div class="health-card-title">Vault Documents</div>
                             <div class="health-card-detail" id="dash-vault-text">Fetching records...</div>
@@ -261,7 +394,7 @@
                 <!-- 3. Refill Reminder -->
                 <div class="health-card">
                     <div class="health-card-header">
-                        <div class="health-card-icon">&#128138;</div>
+                        <div class="health-card-icon"><i data-lucide="pill" class="lucide-icon"></i></div>
                         <div>
                             <div class="health-card-title">Refill Reminder</div>
                             <div class="health-card-detail" id="dash-refill-text">Checking prescriptions...</div>
@@ -273,7 +406,7 @@
                 <!-- 4. Health Alerts (Care Team Replacement) -->
                 <div class="health-card">
                     <div class="health-card-header">
-                        <div class="health-card-icon" style="color:#e74c3c;">&#10071;</div>
+                        <div class="health-card-icon" style="color:#e74c3c;"><i data-lucide="alert-circle" class="lucide-icon"></i></div>
                         <div>
                             <div class="health-card-title">Health Alerts</div>
                             <div class="health-card-detail" id="dash-alerts-text">Scanning for alerts...</div>
@@ -289,7 +422,9 @@
             </section>
 
             <section style="grid-column: span 1;">
-                <h3 style="font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 16px;">&#128138; Active Prescriptions</h3>
+                <h3 style="font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
+                    <i data-lucide="pill" class="lucide-icon" style="color: var(--brand-blue); width: 22px; height: 22px;"></i> Active Prescriptions
+                </h3>
                 <div id="prescriptionContainer">
                     <p style="color:var(--text-muted);font-size:13px;">Loading prescriptions...</p>
                 </div>
@@ -298,8 +433,14 @@
             <section style="grid-column: span 1;">
                 <h3 style="font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 20px;">Medical Vault</h3>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                    <div class="doc-slot"><p style="font-size: 24px;">&#129514;</p><p style="font-size: 12px; font-weight: 600;">Blood Test</p></div>
-                    <div class="doc-slot"><p style="font-size: 24px;">&#129303;</p><p style="font-size: 12px; font-weight: 600;">X-Ray Report</p></div>
+                    <div class="doc-slot">
+                        <p style="margin-bottom: 8px;"><i data-lucide="droplet" class="lucide-icon" style="color: #e74c3c; width: 24px; height: 24px;"></i></p>
+                        <p style="font-size: 12px; font-weight: 600;">Blood Test</p>
+                    </div>
+                    <div class="doc-slot">
+                        <p style="margin-bottom: 8px;"><i data-lucide="image" class="lucide-icon" style="color: var(--brand-blue); width: 24px; height: 24px;"></i></p>
+                        <p style="font-size: 12px; font-weight: 600;">X-Ray Report</p>
+                    </div>
                 </div>
             </section>
         </div>
@@ -493,9 +634,9 @@
                                 }
                             </div>
                             ${appointment.prescription ? `
-                                <div style="margin-top: 15px; padding: 15px; background: #fff; border-radius: 12px; border: 1px dashed var(--brand-blue); width: 100%;">
-                                    <p style="font-size: 11px; font-weight: 800; color: var(--brand-blue); margin-bottom: 5px; text-transform: uppercase;">&#128138; Doctor's Prescription</p>
-                                    <p style="font-size: 14px; color: var(--text-main); font-weight: 500; line-height: 1.5;">${appointment.prescription}</p>
+                                <div class="prescription-box">
+                                    <p style="font-size: 11px; font-weight: 800; color: var(--brand-blue); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">&#128138; Doctor's Prescription</p>
+                                    <p style="font-size: 14px; color: var(--text-main); font-weight: 600; line-height: 1.6;">${appointment.prescription}</p>
                                 </div>
                             ` : ''}
                         </div>
@@ -525,10 +666,13 @@
         }
     }
 
+    let currentCancelId = null;
+
     async function cancelAppointment(event, id, date, time) {
         if (event) event.stopPropagation();
+        currentCancelId = id;
 
-        // --- NEW: FE Time Check ---
+        // --- FE Time Check ---
         if (date && time) {
             const aptDateTime = new Date(`${date} ${time}`);
             const now = new Date();
@@ -536,24 +680,54 @@
             const diffMins = diffMs / (1000 * 60);
 
             if (diffMins < 5 && diffMins > -60) {
-                alert("Cannot cancel appointment within 5 minutes of the scheduled time. Please contact the clinic.");
+                showErrorPopup("Cannot cancel appointment within 5 minutes of the scheduled time. Please contact the clinic.");
                 return;
             }
         }
 
-        if (confirm("Are you sure you want to cancel this appointment?")) {
-            try {
-                const response = await fetch(`/api/appointments/${id}`, { method: 'DELETE' });
-                const result = await response.json();
-                if (result.success) {
-                    alert("Appointment cancelled successfully.");
-                    loadDatabaseAppointments(localStorage.getItem('docslot_session') ? JSON.parse(localStorage.getItem('docslot_session')).user.id : '');
-                } else {
-                    alert("Failed to cancel: " + result.error);
+        // Fetch current limit from server
+        const session = JSON.parse(localStorage.getItem('docslot_session'));
+        try {
+            const res = await fetch(`/api/patient/${session.user.id}/cancellation-status`);
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('cancel-remaining').innerText = `${data.remaining}/5`;
+                if (data.remaining <= 0) {
+                    showErrorPopup("Daily cancellation limit reached (5/5). Please contact support.");
+                    return;
                 }
-            } catch (err) {
-                alert("Network error: " + err.message);
             }
+        } catch(e) { console.error("Failed to fetch limit:", e); }
+
+        document.getElementById('cancelModal').classList.add('active');
+    }
+
+    function closeCancelModal() {
+        document.getElementById('cancelModal').classList.remove('active');
+    }
+
+    async function confirmCancellation() {
+        const id = currentCancelId;
+        const btn = document.getElementById('neo-confirm-btn');
+        btn.disabled = true;
+        btn.innerText = "Processing...";
+
+        try {
+            const response = await fetch(`/api/appointments/${id}`, { method: 'DELETE' });
+            const result = await response.json();
+            if (result.success) {
+                closeCancelModal();
+                loadDatabaseAppointments(localStorage.getItem('docslot_session') ? JSON.parse(localStorage.getItem('docslot_session')).user.id : '');
+                // Show success message via neo modal if possible, or standard alert for now
+                alert("Appointment cancelled successfully. Remaining today: " + result.remaining);
+            } else {
+                alert("Failed to cancel: " + result.error);
+            }
+        } catch (err) {
+            alert("Network error: " + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Yes, Cancel It";
         }
     }
 
@@ -691,9 +865,31 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', initDashboard);
+    document.addEventListener('DOMContentLoaded', () => {
+        initDashboard();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    });
 
 </script>
+
+<div class="neo-modal-overlay" id="cancelModal">
+    <div class="neo-card">
+        <div class="neo-icon">
+            <i data-lucide="x-circle" style="width: 40px; height: 40px; stroke-width: 2;"></i>
+        </div>
+        <h2 class="neo-title">Cancel Appointment?</h2>
+        <p class="neo-text">Are you sure you want to cancel this slot? This action cannot be undone.</p>
+        
+        <div class="neo-limit-badge">
+            Daily Limit: <span id="cancel-remaining">5/5</span> remaining
+        </div>
+
+        <div class="neo-btn-group">
+            <button class="neo-btn neo-btn-primary" onclick="closeCancelModal()">Go Back</button>
+            <button class="neo-btn neo-btn-danger" id="neo-confirm-btn" onclick="confirmCancellation()">Yes, Cancel It</button>
+        </div>
+    </div>
+</div>
 
 <div class="modal-overlay" id="ratingModal">
     <div class="rating-card">

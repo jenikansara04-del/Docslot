@@ -3,29 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile | DocSlot</title>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>My Digital ID | DocSlot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Libre+Barcode+39&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         :root {
             --teal-brand: #1B8378;
             --mint-action: #2BB673;
-            --bg-light: #F0F6F4;
+            --bg-light: #e0f0eb;
             --dark-surface: #1E3A34;
             --white: #FFFFFF;
             --text-main: #1E3A34;
-            --text-muted: #7A958E;
+            --text-muted: #64827a;
             --border: #E5EFED;
-            --shadow: 0 15px 40px rgba(27, 131, 120, 0.08);
-            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.8);
+            --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
-        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); color: var(--text-main); line-height: 1.6; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            color: var(--text-main); 
+            line-height: 1.6; 
+            min-height: 100vh;
+            background: linear-gradient(135deg, #e0f0eb 0%, #f4f9f7 50%, #d8eae5 100%);
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
 
         /* --- NAVBAR --- */
         .navbar {
             display: flex; justify-content: space-between; align-items: center;
-            padding: 18px 5%; background: var(--white); border-bottom: 1px solid var(--border);
+            padding: 18px 5%; background: rgba(255,255,255,0.7); backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
             position: sticky; top: 0; z-index: 100;
         }
         
@@ -33,93 +45,183 @@
         .logo-diamond { background: var(--teal-brand); width: 32px; height: 32px; border-radius: 8px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; }
         .logo-heart { width: 14px; height: 14px; transform: rotate(-45deg); color: var(--white); }
         .logo-text { font-size: 22px; font-weight: 800; color: var(--teal-brand); letter-spacing: -0.5px; }
-        
-        /* --- PROFILE LAYOUT --- */
-        .profile-wrapper { max-width: 1100px; margin: 50px auto; padding: 0 20px; display: grid; grid-template-columns: 340px 1fr; gap: 40px; }
 
-        .profile-side-card {
-            background: var(--white); padding: 45px 30px; border-radius: 30px; text-align: center;
-            box-shadow: var(--shadow); border: 1px solid var(--border);
-            position: relative; overflow: hidden; height: fit-content;
-        }
-        
-        .profile-side-card::before {
-            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 130px;
-            background: linear-gradient(135deg, var(--teal-brand), #289a8e); z-index: 0;
+        .btn-nav { padding: 10px 20px; border-radius: 12px; font-weight: 700; font-size: 14px; text-decoration: none; transition: var(--transition); }
+        .btn-nav-primary { background: var(--teal-brand); color: white; }
+        .btn-nav-primary:hover { background: var(--dark-surface); transform: translateY(-2px); }
+        .btn-nav-secondary { background: rgba(27, 131, 120, 0.1); color: var(--teal-brand); margin-right: 10px; }
+        .btn-nav-secondary:hover { background: rgba(27, 131, 120, 0.2); }
+
+        /* --- 3D SCENE & CARD --- */
+        .scene {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1200px;
+            padding: 40px 20px;
         }
 
-        .profile-pic-container { position: relative; z-index: 1; margin: 30px auto 20px; width: 150px; height: 150px; }
-        .profile-pic-large {
-            width: 100%; height: 100%; border-radius: 35px;
-            border: 6px solid var(--white); object-fit: cover;
-            box-shadow: 0 15px 35px rgba(27, 131, 120, 0.2);
+        .id-card {
+            width: 100%;
+            max-width: 460px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(30px) saturate(1.5);
+            -webkit-backdrop-filter: blur(30px) saturate(1.5);
+            border: 2px solid var(--glass-border);
+            border-radius: 28px;
+            box-shadow: 
+                0 30px 60px rgba(0,0,0,0.08),
+                inset 0 0 20px rgba(255,255,255,0.5);
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out; /* smooth mouse follow */
+            overflow: hidden;
+        }
+
+        /* Shine effect */
+        .id-card::after {
+            content: '';
+            position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%);
+            transform: skewX(-20deg);
+            animation: shine 6s infinite;
+            pointer-events: none;
+        }
+        @keyframes shine { 0% { left: -100%; } 20% { left: 200%; } 100% { left: 200%; } }
+
+        /* Card Header */
+        .card-header {
+            padding: 25px 30px;
+            border-bottom: 1px solid rgba(27, 131, 120, 0.1);
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,0.4);
+        }
+        .clinic-brand { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: var(--teal-brand); display: flex; align-items: center; gap: 8px;}
+        .card-label {
+            background: var(--dark-surface); color: white; font-size: 10px; font-weight: 800;
+            padding: 6px 12px; border-radius: 20px; letter-spacing: 1px;
+        }
+
+        /* Card Body */
+        .card-body {
+            padding: 35px 30px;
+            display: flex;
+            gap: 25px;
+        }
+
+        .avatar-zone {
+            display: flex; flex-direction: column; align-items: center; gap: 12px;
+        }
+
+        .avatar-img {
+            width: 110px; height: 110px; border-radius: 24px; object-fit: cover;
+            border: 4px solid white; box-shadow: 0 10px 20px rgba(27, 131, 120, 0.15);
             background: var(--white);
         }
-        
+
         .role-badge {
-            position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
-            background: var(--mint-action); color: var(--white); padding: 6px 16px;
-            border-radius: 20px; font-size: 11px; font-weight: 800; border: 3px solid var(--white);
-            white-space: nowrap; text-transform: uppercase; letter-spacing: 1px;
+            background: var(--mint-action); color: white; font-size: 11px; padding: 4px 12px;
+            border-radius: 12px; font-weight: 700; text-transform: uppercase;
         }
 
-        .user-name-title { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--dark-surface); position: relative; z-index: 1; margin-top: 15px; }
-        .user-email-subtitle { color: var(--text-muted); font-size: 14px; font-weight: 500; margin-bottom: 25px; position: relative; z-index: 1; }
-
-        .logout-btn { 
-            color: #E74C3C; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-            text-decoration: none; font-size: 14px; background: rgba(231, 76, 60, 0.08); padding: 12px 24px;
-            border-radius: 12px; transition: var(--transition); border: none;
+        .details-zone {
+            flex: 1; display: flex; flex-direction: column; justify-content: center;
         }
-        .logout-btn:hover { background: rgba(231, 76, 60, 0.15); transform: translateY(-2px); }
 
-        .profile-info-grid { display: flex; flex-direction: column; gap: 30px; }
-        
-        .info-card { background: var(--white); border-radius: 30px; box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; }
-        
-        .card-header { padding: 25px 35px; border-bottom: 1px solid var(--border); background: #FDFDFD; display: flex; justify-content: space-between; align-items: center; }
-        .card-header h3 { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--teal-brand); display: flex; align-items: center; gap: 10px; }
-        
-        .card-body { padding: 35px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .user-name { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--dark-surface); line-height: 1.1; margin-bottom: 15px; }
 
-        .detail-group { display: flex; flex-direction: column; gap: 8px; }
-        .detail-group label { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
-        
-        .detail-value { font-size: 16px; font-weight: 600; color: var(--dark-surface); padding: 12px 16px; background: #F8FAF9; border-radius: 14px; border: 1px solid transparent; transition: var(--transition); }
-        
-        .edit-input { 
-            font-family: inherit; font-size: 16px; font-weight: 600; color: var(--dark-surface);
-            padding: 12px 16px; background: var(--white); border-radius: 14px; border: 1.5px solid var(--teal-brand);
-            width: 100%; transition: var(--transition); box-shadow: 0 4px 15px rgba(27, 131, 120, 0.1);
-            appearance: none;
+        .mock-grid { display: flex; gap: 20px; margin-bottom: 15px; }
+        .mock-item span { font-size: 10px; color: var(--text-muted); font-weight: 700; letter-spacing: 1px; }
+        .mock-item strong { font-size: 14px; color: var(--dark-surface); font-weight: 800;}
+
+        .contact-row { font-size: 13px; color: var(--text-main); margin-bottom: 6px; display: flex; align-items: center; gap: 8px;}
+        .contact-row i { width: 14px; height: 14px; color: var(--teal-brand); }
+
+        /* Card Footer */
+        .card-footer {
+            padding: 20px 30px;
+            background: rgba(255,255,255,0.4);
+            border-top: 1px solid rgba(27, 131, 120, 0.1);
+            display: flex; justify-content: space-between; align-items: center;
         }
-        .edit-input:focus { outline: none; border-color: var(--mint-action); box-shadow: 0 4px 20px rgba(43, 182, 115, 0.15); }
-        .edit-input:disabled { background: #F8FAF9; border-color: transparent; color: var(--text-muted); cursor: not-allowed; }
 
-        /* Actions */
-        .card-footer { padding: 25px 35px; border-top: 1px solid var(--border); background: #FDFDFD; display: flex; justify-content: flex-end; gap: 15px; }
+        .barcode { font-family: 'Libre Barcode 39', cursive; font-size: 40px; line-height: 1; color: var(--dark-surface); }
+        .id-string { font-family: 'Inter', monospace; font-size: 12px; font-weight: 700; color: var(--text-muted); letter-spacing: 1px; }
+
+        /* Hover Actions */
+        .card-actions {
+            position: absolute; top: 80px; right: 20px;
+            display: flex; flex-direction: column; gap: 10px;
+            opacity: 0; transform: translateX(20px); transition: var(--transition);
+        }
+        .id-card:hover .card-actions { opacity: 1; transform: translateX(0); }
+
+        .btn-circle {
+            width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.9); box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: var(--transition); color: var(--teal-brand);
+        }
+        .btn-circle:hover { transform: scale(1.1); background: white; }
+        .btn-circle.danger { color: #E74C3C; }
+
+        /* --- EDIT MODAL (GLASSMORPHISM) --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(30, 58, 52, 0.4); backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; opacity: 0; pointer-events: none; transition: var(--transition);
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+
+        .modal-glass {
+            background: var(--glass-bg); border: 2px solid var(--glass-border);
+            backdrop-filter: blur(40px); border-radius: 30px; padding: 40px;
+            width: 100%; max-width: 500px; box-shadow: 0 40px 80px rgba(0,0,0,0.2);
+            transform: translateY(30px) scale(0.95); transition: var(--transition);
+        }
+        .modal-overlay.active .modal-glass { transform: translateY(0) scale(1); }
+
+        .modal-glass h3 { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--teal-brand); margin-bottom: 25px; }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
         
-        .btn { padding: 14px 28px; border-radius: 14px; font-weight: 700; font-size: 14px; cursor: pointer; transition: var(--transition); border: none; }
-        .btn-primary { background: var(--teal-brand); color: var(--white); }
-        .btn-primary:hover { background: var(--dark-surface); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30, 58, 52, 0.15); }
-        .btn-secondary { background: var(--bg-light); color: var(--text-muted); }
-        .btn-secondary:hover { background: #E2ECE9; color: var(--dark-surface); }
+        .form-control {
+            width: 100%; padding: 14px 18px; border-radius: 16px;
+            border: 1px solid rgba(27, 131, 120, 0.2); background: rgba(255,255,255,0.8);
+            font-family: inherit; font-size: 15px; font-weight: 600; color: var(--text-main);
+            transition: var(--transition);
+        }
+        .form-control:focus { outline: none; border-color: var(--teal-brand); background: white; box-shadow: 0 4px 15px rgba(27, 131, 120, 0.1); }
+        .form-control:disabled { background: rgba(255,255,255,0.4); color: var(--text-muted); cursor: not-allowed; }
 
-        select.edit-input { cursor: pointer; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 15px; margin-top: 30px; }
+        .btn-flat { padding: 12px 24px; border-radius: 14px; font-weight: 700; cursor: pointer; border: none; transition: var(--transition); }
+        .btn-cancel { background: transparent; color: var(--text-muted); }
+        .btn-cancel:hover { background: rgba(0,0,0,0.05); color: var(--dark-surface); }
+        .btn-save { background: var(--teal-brand); color: white; box-shadow: 0 4px 15px rgba(27, 131, 120, 0.2); }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(27, 131, 120, 0.3); }
+
+        .pwd-btn { width: 100%; margin-top: 15px; padding: 14px; border-radius: 16px; border: 1.5px solid #7b42f6; background: rgba(123, 66, 246, 0.1); color: #7b42f6; font-weight: 700; cursor: pointer; transition: var(--transition); }
+        .pwd-btn:hover { background: #7b42f6; color: white; }
 
         /* Toast Notification */
         .toast {
-            position: fixed; bottom: 30px; right: 30px; background: var(--dark-surface); color: var(--white);
-            padding: 16px 24px; border-radius: 16px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-            display: flex; align-items: center; gap: 12px; transform: translateY(100px); opacity: 0; transition: var(--transition); z-index: 1000;
+            position: fixed; bottom: 30px; right: 30px; background: var(--dark-surface); color: white;
+            padding: 18px 28px; border-radius: 20px; font-weight: 700; 
+            box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+            display: flex; align-items: center; gap: 12px; transform: translateY(100px); opacity: 0; 
+            transition: var(--transition); z-index: 2000;
         }
         .toast.show { transform: translateY(0); opacity: 1; }
-        .toast-icon { width: 24px; height: 24px; background: var(--mint-action); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+        .toast-icon { width: 24px; height: 24px; background: var(--mint-action); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 
     </style>
 </head>
 <body>
-<script src="/theme.js"></script>
+    <script src="/theme.js"></script>
 
     <header class="navbar">
         <a href="index.html" class="logo-container">
@@ -127,109 +229,179 @@
             <span class="logo-text">DocSlot</span>
         </a>
         <div id="nav-actions">
-            <!-- Dynamic navbar buttons -->
+            <!-- Buttons dynamically populated -->
         </div>
     </header>
 
-    <div class="profile-wrapper">
-        <aside class="profile-side-card">
-            <div class="profile-pic-container">
-                <img id="display-avatar" src="https://ui-avatars.com/api/?name=User&background=1B8378&color=fff&size=200" class="profile-pic-large">
-                <div id="display-role" class="role-badge">Member</div>
+    <div class="scene">
+        <div class="id-card" id="tilt-card">
+            
+            <div class="card-header">
+                <div class="clinic-brand"><i data-lucide="shield-plus" style="width:20px;"></i> Medical ID</div>
+                <span id="label-role" class="card-label">ADMIT CARD</span>
             </div>
-            
-            <h2 id="display-name" class="user-name-title">Loading...</h2>
-            <p id="display-email" class="user-email-subtitle">Please wait</p>
-            
-            <button class="logout-btn" onclick="handleLogout()">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                Sign Out
-            </button>
-        </aside>
 
-        <main class="profile-info-grid">
-            <div class="info-card">
-                <div class="card-header">
-                    <h3><span>&#128100;</span> Personal Information</h3>
-                    <div id="badge-doctor-specialty" style="display: none; background: #f0ecfc; color: #7b42f6; padding: 6px 14px; border-radius: 12px; font-weight: 700; font-size: 12px;"></div>
+            <div class="card-body">
+                <div class="avatar-zone">
+                    <div class="avatar-wrapper" style="position:relative; width:110px; height:110px; cursor:pointer;" onclick="document.getElementById('avatar-upload').click()" onmouseover="this.querySelector('.avatar-overlay').style.opacity='1'" onmouseout="this.querySelector('.avatar-overlay').style.opacity='0'">
+                        <img id="val-avatar" class="avatar-img" src="https://ui-avatars.com/api/?name=User&background=1B8378&color=fff&size=200" style="margin:0; width:100%; height:100%;">
+                        <div class="avatar-overlay" style="position:absolute; bottom:0; left:0; width:100%; height:35%; background:rgba(0,0,0,0.6); border-bottom-left-radius:24px; border-bottom-right-radius:24px; display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity 0.3s;">
+                            <i data-lucide="camera" style="color:white; width:18px;"></i>
+                        </div>
+                    </div>
+                    <input type="file" id="avatar-upload" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+                    <div id="badge-role" class="role-badge">Patient</div>
                 </div>
                 
-                <div class="card-body">
-                    <div class="detail-group">
-                        <label>Full Name</label>
-                        <div id="val-name" class="detail-value"></div>
-                        <input type="text" id="inp-name" class="edit-input" style="display: none;" 
-                            oninput="this.value = this.value.toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase())">
-                    </div>
+                <div class="details-zone">
+                    <h2 id="val-name" class="user-name">Loading...</h2>
                     
-                    <div class="detail-group">
-                        <label>Email Address</label>
-                        <div id="val-email" class="detail-value"></div>
-                        <input type="email" id="inp-email" class="edit-input" style="display: none;" disabled title="Email cannot be changed">
-                    </div>
-                    
-                    <div class="detail-group">
-                        <label>Phone Number</label>
-                        <div id="val-phone" class="detail-value">Not Provided</div>
-                        <input type="tel" id="inp-phone" class="edit-input" style="display: none;" placeholder="Enter 10-digit phone"
-                            maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    <div class="mock-grid">
+                        <div class="mock-item"><span>DOB</span><br><strong id="val-dob">UNKNOWN</strong></div>
+                        <div class="mock-item"><span>BLOOD</span><br><strong id="val-blood">N/A</strong></div>
                     </div>
 
-                    <div id="group-gender" class="detail-group" style="display: none;">
-                        <label>Gender</label>
-                        <div id="val-gender" class="detail-value">Not Provided</div>
-                        <select id="inp-gender" class="edit-input" style="display: none;">
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                            <option value="Other">Other</option>
-                        </select>
-                    </div>
+                    <div class="contact-row"><i data-lucide="phone"></i> <span id="val-phone">Loading...</span></div>
+                    <div class="contact-row"><i data-lucide="mail"></i> <span id="val-email">Loading...</span></div>
 
-                    <div id="group-specialty" class="detail-group" style="display: none; grid-column: span 2;">
-                        <label>Medical Specialty (Doctors Only)</label>
-                        <div id="val-specialty" class="detail-value">General</div>
-                        <input type="text" id="inp-specialty" class="edit-input" style="display: none;" placeholder="e.g. Cardiology, Pediatrics">
+                    <div id="doctor-extra" style="display:none; margin-top: 10px; padding-top:10px; border-top: 1px dashed rgba(27, 131, 120, 0.2);">
+                        <div class="contact-row"><i data-lucide="stethoscope"></i> <span id="val-specialty">General</span></div>
+                        <div class="contact-row"><i data-lucide="user"></i> <span id="val-gender">Not Assigned</span></div>
                     </div>
-                </div>
-                
-                <div class="card-footer" id="actions-view">
-                    <button class="btn btn-primary" onclick="toggleEditMode(true)">Edit Profile</button>
-                </div>
-                <div class="card-footer" id="actions-edit" style="display: none;">
-                    <button class="btn btn-secondary" onclick="toggleEditMode(false)">Cancel</button>
-                    <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
                 </div>
             </div>
 
-            <div class="info-card">
-                <div class="card-header">
-                    <h3><span>&#128274;</span> Security &amp; Account</h3>
+            <div class="card-footer">
+                <div id="val-barcode" class="barcode">*DOCSLOT*</div>
+                <div id="val-id-string" class="id-string">ID: DS-000000</div>
+            </div>
+
+            <div class="card-actions">
+                <button onclick="toggleEditMode(true)" class="btn-circle" title="Edit Profile">
+                    <i data-lucide="edit-2" style="width: 18px;"></i>
+                </button>
+                <button onclick="handleLogout()" class="btn-circle danger" title="Sign Out">
+                    <i data-lucide="log-out" style="width: 18px;"></i>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal-overlay">
+        <div class="modal-glass">
+            <h3>Update Information</h3>
+            
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="inp-name" class="form-control" oninput="this.value = this.value.toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase())">
+            </div>
+            
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="inp-email" class="form-control" disabled>
+            </div>
+            
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="inp-phone" class="form-control" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+            </div>
+
+            <div style="display: flex; gap: 15px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Date of Birth</label>
+                    <input type="date" id="inp-dob" class="form-control">
                 </div>
-                <div class="card-body">
-                    <div class="detail-group">
-                        <label>Account Role</label>
-                        <div id="val-role" class="detail-value" style="text-transform: capitalize;"></div>
-                    </div>
-                    <div class="detail-group">
-                        <label>Authentication</label>
-                        <div id="val-auth-provider" class="detail-value">Password Protected</div>
-                    </div>
-                </div>
-                <div class="card-footer" id="pwd-reset-footer" style="justify-content: flex-start; background: transparent; border-top: none; padding-top: 0;">
-                    <button class="btn btn-secondary" style="color: #7b42f6; background: #f0ecfc; border: 1px solid #7b42f6;" id="btn-reset-pwd" onclick="requestPasswordReset()">Send Password Reset Email</button>
+                <div class="form-group" style="flex: 1;">
+                    <label>Blood Group</label>
+                    <select id="inp-blood" class="form-control">
+                        <option value="Unknown">Select</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                    </select>
                 </div>
             </div>
-        </main>
+
+            <div id="edit-doctor-fields" style="display:none;">
+                <div class="form-group">
+                    <label>Gender</label>
+                    <select id="inp-gender" class="form-control">
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Medical Specialty</label>
+                    <input type="text" id="inp-specialty" class="form-control">
+                </div>
+            </div>
+
+            <button id="btn-reset-pwd" class="pwd-btn" onclick="requestPasswordReset()">Send Password Reset Email</button>
+
+            <div class="modal-actions">
+                <button class="btn-flat btn-cancel" onclick="toggleEditMode(false)">Cancel</button>
+                <button class="btn-flat btn-save" onclick="saveProfile()" id="btn-save-submit">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Modal (Neumorphic) -->
+    <div id="errorModal" class="modal-overlay">
+        <div class="modal-glass" style="max-width: 400px; text-align: center; border-radius: 24px;">
+            <div style="width: 60px; height: 60px; border-radius: 50%; background: rgba(231, 76, 60, 0.1); color: #E74C3C; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <i data-lucide="shield-alert" style="width: 30px; height: 30px;"></i>
+            </div>
+            <h3 style="color: #E74C3C; margin-bottom: 12px; font-size: 22px;">Verification Failed</h3>
+            <p id="errorModalText" style="color: var(--text-main); font-size: 15px; margin-bottom: 25px; line-height: 1.6;"></p>
+            <button class="btn-flat btn-save" style="width: 100%; box-shadow: none; background: #E74C3C;" onclick="closeErrorModal()">I Understand</button>
+        </div>
     </div>
 
     <div class="toast" id="toastMsg">
-        <div class="toast-icon">&#10003;</div>
-        <span id="toastText">Profile updated successfully!</span>
+        <div class="toast-icon"><i data-lucide="check" style="width:14px; height:14px; color:white;"></i></div>
+        <span id="toastText">Success!</span>
     </div>
 
     <script>
         let currentProfile = null;
-        let isEditMode = false;
+
+        function showErrorModal(text) {
+            document.getElementById('errorModalText').innerText = text;
+            document.getElementById('errorModal').classList.add('active');
+        }
+        function closeErrorModal() {
+            document.getElementById('errorModal').classList.remove('active');
+        }
+
+        // 3D Tilt Effect
+        const tiltCard = document.getElementById('tilt-card');
+        document.querySelector('.scene').addEventListener('mousemove', (e) => {
+            const rect = document.querySelector('.scene').getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Calculate rotation based on cursor position relative to center of screen
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = ((y - centerY) / centerY) * -8; // Max 8 deg
+            const rotateY = ((x - centerX) / centerX) * 8;
+            
+            tiltCard.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        });
+
+        document.querySelector('.scene').addEventListener('mouseleave', () => {
+            tiltCard.style.transform = `rotateX(0deg) rotateY(0deg)`;
+        });
+
 
         async function setupProfile() {
             const sessionData = localStorage.getItem('docslot_session');
@@ -240,27 +412,22 @@
 
             const session = JSON.parse(sessionData);
             
-            // Re-fetch profile from server to ensure it is fresh
             try {
                 const response = await fetch(`/api/profile/${session.user.id}`);
                 const result = await response.json();
                 
                 if (result.success && result.profile) {
                     currentProfile = result.profile;
-                    // Update LocalStorage to keep in sync
                     localStorage.setItem('docslot_profile', JSON.stringify(currentProfile));
                 } else {
-                    // Fallback to local storage
                     const profileData = localStorage.getItem('docslot_profile');
                     currentProfile = profileData ? JSON.parse(profileData) : {};
                 }
             } catch (err) {
-                console.error("Failed to fetch fresh profile, using cached data.", err);
                 const profileData = localStorage.getItem('docslot_profile');
                 currentProfile = profileData ? JSON.parse(profileData) : {};
             }
 
-            // Fill UI
             renderProfileData(session.user);
             setupNavbar(currentProfile.role);
         }
@@ -270,90 +437,115 @@
 
             const name = currentProfile.full_name || 'Anonymous User';
             const email = currentProfile.email || 'No email';
-            const phone = currentProfile.phone_number || '';
+            const phone = currentProfile.phone_number || 'Not Provided';
             const role = currentProfile.role || 'patient';
             
-            // Side Card
-            document.getElementById('display-name').innerText = name;
-            document.getElementById('display-email').innerText = email;
-            document.getElementById('display-role').innerText = role === 'doctor' ? 'Verified Doctor' : 'Premium Patient';
-            document.getElementById('display-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1B8378&color=fff&size=250&font-size=0.33`;
+            // ID Generate
+            const idSub = (currentProfile.id || "000000").substring(0,6).toUpperCase();
+            document.getElementById('val-id-string').innerText = `ID: DS-${idSub}`;
+            document.getElementById('val-barcode').innerText = `*${idSub}*`;
 
-            // Display Values
+            // Card Text
             document.getElementById('val-name').innerText = name;
             document.getElementById('val-email').innerText = email;
-            document.getElementById('val-phone').innerText = phone || 'Not Provided';
-            document.getElementById('val-role').innerText = role;
-
-            if (authUser) {
-                // app_metadata is standard in Supabase v2
-                const isGoogle = authUser.app_metadata && authUser.app_metadata.provider === 'google';
-                // some versions use identities array
-                const hasGoogleIdentity = authUser.identities && authUser.identities.some(i => i.provider === 'google');
-                
-                if (isGoogle || hasGoogleIdentity) {
-                    document.getElementById('val-auth-provider').innerText = 'Google OAuth';
-                    document.getElementById('pwd-reset-footer').style.display = 'none';
-                } else {
-                    document.getElementById('val-auth-provider').innerText = 'Email / Password';
-                    document.getElementById('pwd-reset-footer').style.display = 'flex';
-                }
+            document.getElementById('val-phone').innerText = phone;
+            document.getElementById('badge-role').innerText = role === 'doctor' ? 'Verified Doctor' : 'Premium Patient';
+            document.getElementById('label-role').innerText = role === 'doctor' ? 'STAFF ID' : 'ADMIT CARD';
+            
+            const dpDob = currentProfile.dob ? new Date(currentProfile.dob).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase() : 'UNKNOWN';
+            document.getElementById('val-dob').innerText = dpDob;
+            document.getElementById('val-blood').innerText = currentProfile.blood_group || 'N/A';
+            
+            if (currentProfile.avatar_url) {
+                document.getElementById('val-avatar').src = currentProfile.avatar_url;
             } else {
-                // Initial fallback
-                let p_display = document.getElementById('pwd-reset-footer');
-                if (p_display) p_display.style.display = 'flex';
+                document.getElementById('val-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1B8378&color=fff&size=250&font-size=0.33`;
             }
 
-            // Form Inputs (For Edit Mode)
+            // Form Inputs
             document.getElementById('inp-name').value = name;
             document.getElementById('inp-email').value = email;
-            document.getElementById('inp-phone').value = phone;
+            document.getElementById('inp-phone').value = currentProfile.phone_number || '';
+            document.getElementById('inp-dob').value = currentProfile.dob || '';
+            document.getElementById('inp-blood').value = currentProfile.blood_group || 'Unknown';
 
-            // Doctor Specific Fields
+            // Roles
             if (role === 'doctor') {
-                document.getElementById('group-gender').style.display = 'flex';
-                document.getElementById('group-specialty').style.display = 'flex';
+                document.getElementById('doctor-extra').style.display = 'block';
+                document.getElementById('edit-doctor-fields').style.display = 'block';
                 
-                document.getElementById('val-gender').innerText = currentProfile.gender || 'Not Provided';
+                document.getElementById('val-specialty').innerText = currentProfile.specialty || 'General';
+                document.getElementById('val-gender').innerText = currentProfile.gender || 'Not Assigned';
+                
                 document.getElementById('inp-gender').value = currentProfile.gender || 'Male';
-
-                document.getElementById('val-specialty').innerText = currentProfile.specialty || 'General Practitioner';
                 document.getElementById('inp-specialty').value = currentProfile.specialty || '';
+            }
+
+            // Auth specific (Google vs Password)
+            if (authUser) {
+                const isGoogle = (authUser.app_metadata && authUser.app_metadata.provider === 'google') || 
+                                 (authUser.identities && authUser.identities.some(i => i.provider === 'google'));
                 
-                if (currentProfile.specialty) {
-                    const badge = document.getElementById('badge-doctor-specialty');
-                    badge.style.display = 'block';
-                    badge.innerText = currentProfile.specialty;
+                const pwdBtn = document.getElementById('btn-reset-pwd');
+                if (isGoogle) {
+                    pwdBtn.style.display = 'none';
+                } else {
+                    pwdBtn.style.display = 'block';
                 }
             }
         }
 
         function toggleEditMode(enable) {
-            isEditMode = enable;
-            const display = enable ? 'none' : 'block';
-            const inputDisplay = enable ? 'block' : 'none';
-
-            // Toggle logic for texts vs inputs
-            const fields = ['name', 'email', 'phone'];
-            if (currentProfile.role === 'doctor') {
-                fields.push('gender', 'specialty');
+            const modal = document.getElementById('editModal');
+            if (enable) {
+                modal.classList.add('active');
+            } else {
+                modal.classList.remove('active');
+                // Optional logic: Reset values to currentProfile if cancelled without save
+                renderProfileData(JSON.parse(localStorage.getItem('docslot_session'))?.user);
             }
+        }
 
-            fields.forEach(f => {
-                document.getElementById(`val-${f}`).style.display = display;
-                document.getElementById(`inp-${f}`).style.display = inputDisplay;
-            });
+        async function uploadAvatar(input) {
+            if (!input.files || input.files.length === 0) return;
+            const file = input.files[0];
+            
+            showToast("Verifying image with AI...");
+            const originalSrc = document.getElementById('val-avatar').src;
+            // set placeholder spinning loader
+            document.getElementById('val-avatar').src = 'https://i.gifer.com/ZKZg.gif'; 
+            
+            const formData = new FormData();
+            formData.append('avatar', file);
+            formData.append('userId', currentProfile.id);
+            formData.append('role', currentProfile.role);
 
-            // Toggle Actions
-            document.getElementById('actions-view').style.display = enable ? 'none' : 'flex';
-            document.getElementById('actions-edit').style.display = enable ? 'flex' : 'none';
-
-            // Reset inputs if cancelling
-            if (!enable) renderProfileData(JSON.parse(localStorage.getItem('docslot_session')).user);
+            try {
+                const response = await fetch('/api/profile/upload-avatar', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    currentProfile.avatar_url = result.avatarUrl;
+                    localStorage.setItem('docslot_profile', JSON.stringify(currentProfile));
+                    document.getElementById('val-avatar').src = result.avatarUrl;
+                    showToast("Avatar verified and updated!");
+                } else {
+                    showErrorModal(result.error);
+                    document.getElementById('val-avatar').src = originalSrc;
+                }
+            } catch (err) {
+                showErrorModal("Upload failed: " + err.message);
+                document.getElementById('val-avatar').src = originalSrc;
+            } finally {
+                input.value = ''; // reset file input
+            }
         }
 
         async function saveProfile() {
-            const btn = document.querySelector('#actions-edit .btn-primary');
+            const btn = document.getElementById('btn-save-submit');
             const originalText = btn.innerText;
             btn.innerText = 'Saving...';
             btn.disabled = true;
@@ -364,6 +556,8 @@
                 role: currentProfile.role,
                 full_name: document.getElementById('inp-name').value,
                 phone_number: document.getElementById('inp-phone').value,
+                dob: document.getElementById('inp-dob').value || null,
+                blood_group: document.getElementById('inp-blood').value !== 'Unknown' ? document.getElementById('inp-blood').value : null,
             };
 
             if (currentProfile.role === 'doctor') {
@@ -380,7 +574,6 @@
                 
                 const result = await response.json();
                 if (result.success) {
-                    // Update Local State
                     currentProfile = { ...currentProfile, ...payload };
                     localStorage.setItem('docslot_profile', JSON.stringify(currentProfile));
                     
@@ -388,10 +581,10 @@
                     renderProfileData(JSON.parse(localStorage.getItem('docslot_session')).user);
                     showToast('Profile updated successfully!');
                 } else {
-                    alert('Error saving profile: ' + result.error);
+                    showErrorModal('Error saving profile: ' + result.error);
                 }
             } catch (err) {
-                alert('Network Error: ' + err.message);
+                showErrorModal('Network Error: ' + err.message);
             } finally {
                 btn.innerText = originalText;
                 btn.disabled = false;
@@ -401,11 +594,11 @@
         function setupNavbar(role) {
             let actionsHtml = '';
             if (role === 'doctor') {
-                actionsHtml = `<a href="index.html" class="btn btn-secondary" style="text-decoration:none; margin-right:10px;">Home</a>`;
+                actionsHtml = `<a href="index.html" class="btn-nav btn-nav-secondary">Home</a>`;
             } else {
                 actionsHtml = `
-                    <a href="myappointment.html" class="btn btn-secondary" style="text-decoration:none; margin-right:10px;">Dashboard</a>
-                    <a href="appointment.html" class="btn btn-primary" style="text-decoration:none;">Book Appointment</a>
+                    <a href="myappointment.html" class="btn-nav btn-nav-secondary">Dashboard</a>
+                    <a href="appointment.html" class="btn-nav btn-nav-primary">Book Appointment</a>
                 `;
             }
             document.getElementById('nav-actions').innerHTML = actionsHtml;
@@ -419,10 +612,7 @@
         }
 
         async function requestPasswordReset() {
-            if (!currentProfile || !currentProfile.email) {
-                alert("Email not found. Cannot reset password.");
-                return;
-            }
+            if (!currentProfile || !currentProfile.email) return alert("Email not found.");
 
             const btn = document.getElementById('btn-reset-pwd');
             const originalText = btn.innerText;
@@ -438,10 +628,10 @@
 
                 const result = await response.json();
                 if (result.success) {
-                    showToast("Password reset link sent to your email!");
-                    btn.innerText = "Email Sent &#10003;";
+                    showToast("Password reset link sent!");
+                    btn.innerText = "Email Sent ✓";
                 } else {
-                    alert("Error sending reset email: " + result.error);
+                    alert("Error: " + result.error);
                     btn.innerText = originalText;
                     btn.disabled = false;
                 }
@@ -460,7 +650,10 @@
             }
         }
 
-        window.onload = setupProfile;
+        window.onload = () => {
+            setupProfile();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
     </script>
 </body>
 </html>

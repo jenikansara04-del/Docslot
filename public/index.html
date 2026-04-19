@@ -9,6 +9,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- AOS Library CSS -->
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .lucide-icon { width: 18px; height: 18px; stroke-width: 2.5px; vertical-align: middle; transition: 0.3s; }
+        .bento-icon .lucide-icon { width: 28px; height: 28px; color: var(--teal-primary); }
+        .nav-icon .lucide-icon { width: 22px; height: 22px; color: var(--text-muted); cursor: pointer; }
+    </style>
 </head>
 <body>
 <script src="/theme.js"></script>
@@ -19,7 +25,7 @@
     <div class="morph-shape shape-2"></div>
 
     <header class="navbar">
-        <div class="logo-brand">
+        <div class="logo-brand" onclick="window.location.href='index.html'" style="cursor: pointer;">
             <div class="logo-diamond">
                 <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
@@ -37,17 +43,17 @@
         </nav>
 
         <div class="nav-auth">
-            <span class="nav-icon">&#128276;</span>
-            <span class="nav-icon" id="defaultUserIcon">&#128100;</span>
+            <span class="nav-icon" title="Notifications"><i data-lucide="bell" class="lucide-icon"></i></span>
+            <span class="nav-icon" id="defaultUserIcon" title="Profile"><i data-lucide="user" class="lucide-icon"></i></span>
 
             <div class="profile-dropdown-wrapper" id="profileDropdownWrapper" style="display: none; position: relative; margin-left: 10px;">
                 <div id="userAvatarContainer" style="cursor: pointer; border-radius: 50%; overflow: hidden; width: 38px; height: 38px; background-color: #34A853; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"></div>
                 
                 <div class="profile-dropdown-menu" id="profileMenu">
                     <ul>
-                        <li><a href="profile.html">&#128100; My Profile</a></li>
-                        <li><a href="medicalvault.html">&#127973; Medical Vault</a></li>
-                        <li><a href="#" id="logoutBtn">&#128682; Log Out</a></li>
+                        <li><a href="profile.html"><i data-lucide="user" class="lucide-icon"></i> My Profile</a></li>
+                        <li><a href="medicalvault.html"><i data-lucide="folder-heart" class="lucide-icon"></i> Medical Vault</a></li>
+                        <li><a href="#" id="logoutBtn"><i data-lucide="log-out" class="lucide-icon"></i> Log Out</a></li>
                     </ul>
                 </div>
             </div>
@@ -62,14 +68,14 @@
         <div class="hero-container">
             <div class="hero-content">
                 <div class="badge-group" data-aos="fade-down">
-                    <span class="badge">&#128737;&#65039; 50,000+ TRUSTED PATIENTS</span>
-                    <span class="badge status">&#127381; NEW PLATFORM &bull; LOW WAIT</span>
+                    <span class="badge"><i data-lucide="shield-check" class="lucide-icon" style="width:14px; height:14px; margin-right:4px;"></i> 50,000+ TRUSTED PATIENTS</span>
+                    <span class="badge status"><i data-lucide="sparkles" class="lucide-icon" style="width:14px; height:14px; margin-right:4px;"></i> NEW PLATFORM &bull; LOW WAIT</span>
                 </div>
                 <h1 data-aos="fade-up" data-aos-delay="100">Your Care.<br> Your Time.<br> <span class="highlight">Fully Synchronized.</span></h1>
                 <p data-aos="fade-up" data-aos-delay="200">Redefining healthcare access. Seamlessly schedule top specialists and track your queue in real-time with a platform built for your peace of mind.</p>
                 <div class="cta-row" data-aos="fade-up" data-aos-delay="300">
-                    <button class="btn btn-primary" onclick="window.location.href='appointment.html'">Book Now &#128197;</button>
-                    <button class="btn btn-secondary" onclick="window.location.href='myappointment.html'">Explore Queue &#128101;</button>
+                    <button class="btn btn-primary" onclick="window.location.href='appointment.html'">Book Now <i data-lucide="calendar" class="lucide-icon" style="color:white; margin-left:6px;"></i></button>
+                    <button class="btn btn-secondary" onclick="window.location.href='myappointment.html'">Explore Queue <i data-lucide="users" class="lucide-icon" style="margin-left:6px;"></i></button>
                 </div>
             </div>
 
@@ -92,7 +98,7 @@
             <div class="bento-grid">
                 <!-- Large Feature: Precision Scheduling -->
                 <div class="bento-item bento-large" data-aos="fade-up">
-                    <div class="bento-icon">&#128197;</div>
+                    <div class="bento-icon"><i data-lucide="calendar" class="lucide-icon"></i></div>
                     <div class="bento-content">
                         <h3>Precision Scheduling</h3>
                         <p>Secure specialist care in seconds. Access instant availability that fits your life perfectly with our AI-driven slot allocation.</p>
@@ -101,7 +107,7 @@
 
                 <!-- Tall Feature: Queue Intelligence -->
                 <div class="bento-item bento-tall" data-aos="fade-up" data-aos-delay="100">
-                    <div class="bento-icon teal-bg" style="background: var(--teal-primary); color: white;">&#128200;</div>
+                    <div class="bento-icon teal-bg" style="background: var(--teal-primary); color: white;"><i data-lucide="activity" class="lucide-icon" style="color:white;"></i></div>
                     <div class="bento-content">
                         <h3>Queue Intelligence</h3>
                         <p>Real-time queue tracking keeps you informed. Arrive exactly when needed.</p>
@@ -112,7 +118,7 @@
 
                 <!-- Wide Feature: Centralized Records -->
                 <div class="bento-item bento-wide" data-aos="fade-up" data-aos-delay="200">
-                    <div class="bento-icon">&#128194;</div>
+                    <div class="bento-icon"><i data-lucide="folder-heart" class="lucide-icon"></i></div>
                     <div class="bento-content">
                         <h3>Centralized Records</h3>
                         <p>A unified medical history accessible from any device, anytime.</p>
@@ -174,22 +180,22 @@
 
                 <div class="journey-preview">
                     <div class="preview-content active" id="step-1-preview">
-                        <div class="bento-icon" style="margin: 0 auto 20px;">&#128269;</div>
+                        <div class="bento-icon" style="margin: 0 auto 20px;"><i data-lucide="search" class="lucide-icon"></i></div>
                         <h3>Smart Discovery</h3>
                         <p>Our intelligent search finds the best doctor for your specific needs using real-time availability and patient ratings.</p>
                     </div>
                     <div class="preview-content" id="step-2-preview">
-                        <div class="bento-icon" style="margin: 0 auto 20px;">&#128197;</div>
+                        <div class="bento-icon" style="margin: 0 auto 20px;"><i data-lucide="calendar" class="lucide-icon"></i></div>
                         <h3>One-Tap Booking</h3>
                         <p>Skip the forms. Book your appointment in seconds with our streamlined scheduling interface.</p>
                     </div>
                     <div class="preview-content" id="step-3-preview">
-                        <div class="bento-icon" style="margin: 0 auto 20px;">&#128200;</div>
+                        <div class="bento-icon" style="margin: 0 auto 20px;"><i data-lucide="activity" class="lucide-icon"></i></div>
                         <h3>Live Sync</h3>
                         <p>Watch your token number move in real-time. No more guessing when to arrive at the clinic.</p>
                     </div>
                     <div class="preview-content" id="step-4-preview">
-                        <div class="bento-icon" style="margin: 0 auto 20px;">&#127973;</div>
+                        <div class="bento-icon" style="margin: 0 auto 20px;"><i data-lucide="hospital" class="lucide-icon"></i></div>
                         <h3>Premium Care</h3>
                         <p>Direct access to top-rated specialists in a calm, synchronized environment.</p>
                     </div>
@@ -215,7 +221,7 @@
                 <div class="doc-info">
                     <h3>Dr. Sarah Jenkins</h3>
                     <p class="specialty">Senior Cardiologist</p>
-                    <div class="rating">&#11088; 4.9 (120+ Reviews)</div>
+                    <div class="rating"><i data-lucide="star" style="width:14px; height:14px; fill:#FFD700; color:#FFD700; display:inline-block; vertical-align:middle;"></i> 4.9 (120+ Reviews)</div>
                     <button class="btn-book-small" onclick="window.location.href='appointment.html'">Book Slot</button>
                 </div>
             </div>
@@ -228,7 +234,7 @@
                 <div class="doc-info">
                     <h3>Dr. Marcus Chen</h3>
                     <p class="specialty">Neurosurgeon</p>
-                    <div class="rating">&#11088; 5.0 (85+ Reviews)</div>
+                    <div class="rating"><i data-lucide="star" style="width:14px; height:14px; fill:#FFD700; color:#FFD700; display:inline-block; vertical-align:middle;"></i> 5.0 (85+ Reviews)</div>
                     <button class="btn-book-small" onclick="window.location.href='appointment.html'">Book Slot</button>
                 </div>
             </div>
@@ -241,7 +247,7 @@
                 <div class="doc-info">
                     <h3>Dr. Elena Rodriguez</h3>
                     <p class="specialty">Pediatrician</p>
-                    <div class="rating">&#11088; 4.8 (200+ Reviews)</div>
+                    <div class="rating"><i data-lucide="star" style="width:14px; height:14px; fill:#FFD700; color:#FFD700; display:inline-block; vertical-align:middle;"></i> 4.8 (200+ Reviews)</div>
                     <button class="btn-book-small" onclick="window.location.href='appointment.html'">Book Slot</button>
                 </div>
             </div>
@@ -619,6 +625,9 @@ document.addEventListener('DOMContentLoaded', animateStats);
             navbar.classList.remove('scrolled');
         }
     });
+
+    // Initialize Lucide
+    if (typeof lucide !== 'undefined') lucide.createIcons();
 </script>
 
 </body>

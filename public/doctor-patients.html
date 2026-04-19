@@ -106,17 +106,26 @@
 
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
+    <script src="https://unpkg.com/lucide@latest"></script>
     <script src="/theme.js"></script>
-    <aside class="sidebar" id="doctorSidebar">
-        <a href="doctor-dashboard.html" class="logo-container">
+    <aside class="sidebar animate-right" id="doctorSidebar">
+        <a href="index.html" class="logo-container">
             <div class="logo-diamond"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
             <span class="logo-text">DocSlot</span>
         </a>
         <nav class="nav-links">
-            <a href="doctor-dashboard.html" class="nav-item"><span>&#128202;</span> Dashboard</a>
-            <a href="doctor-appointments.html" class="nav-item"><span>&#128197;</span> Appointments</a>
-            <a href="doctor-patients.html" class="nav-item active"><span>&#128100;</span> Patients</a>
-            <a href="doctor-reports.html" class="nav-item"><span>&#128203;</span> Reports</a>
+            <a href="doctor-dashboard.html" class="nav-item">
+                <i data-lucide="layout-dashboard" class="lucide-icon"></i> Dashboard
+            </a>
+            <a href="doctor-appointments.html" class="nav-item">
+                <i data-lucide="calendar" class="lucide-icon"></i> Appointments
+            </a>
+            <a href="doctor-patients.html" class="nav-item active">
+                <i data-lucide="users" class="lucide-icon"></i> Patients
+            </a>
+            <a href="doctor-reports.html" class="nav-item">
+                <i data-lucide="clipboard-list" class="lucide-icon"></i> Reports
+            </a>
         </nav>
         <div class="user-profile-card">
             <img id="userAvatar" src="https://ui-avatars.com/api/?name=Doctor&background=1667C2&color=fff" class="avatar" alt="Doctor">
@@ -126,7 +135,7 @@
             </div>
         </div>
     </aside>
-    <main class="main-content">
+    <main class="main-content animate-up">
         <header>
             <div class="page-title">
                 <h1>Patient Registry</h1>
@@ -150,7 +159,9 @@
         <div class="workspace-box">
             <aside class="workspace-sidebar">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <h2 style="font-family:'Playfair Display',serif; color:var(--brand-blue);">Workspace</h2>
+                    <h2 style="font-family:'Playfair Display',serif; color:var(--brand-blue); display:flex; align-items:center; gap:10px;">
+                        <i data-lucide="layout" style="width:20px;height:20px;"></i> Workspace
+                    </h2>
                     <button onclick="closeWorkspace()" style="background:none; border:none; font-size:24px; cursor:pointer;">&times;</button>
                 </div>
                 <div id="patientInfoSidebar">
@@ -193,6 +204,7 @@
             document.getElementById('userAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=1667C2&color=fff`;
             
             loadDoctorPatients(displayName);
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         });
 
         async function loadDoctorPatients(doctorName) {

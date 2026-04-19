@@ -78,7 +78,7 @@
 </head>
 <body>
     <div class="doc-mobile-header">
-        <div class="logo-brand" style="display:flex; align-items:center; gap:10px;">
+        <div class="logo-brand" onclick="window.location.href='index.html'" style="display:flex; align-items:center; gap:10px; cursor:pointer;">
             <div class="logo-diamond" style="width:30px; height:30px;"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
             <span class="logo-text" style="font-size:18px;">DocSlot</span>
         </div>
@@ -89,17 +89,26 @@
 
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
+    <script src="https://unpkg.com/lucide@latest"></script>
     <script src="/theme.js"></script>
-    <aside class="sidebar" id="doctorSidebar">
-        <a href="doctor-dashboard.html" class="logo-container">
+    <aside class="sidebar animate-right" id="doctorSidebar">
+        <a href="index.html" class="logo-container">
             <div class="logo-diamond"><svg class="logo-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
             <span class="logo-text">DocSlot</span>
         </a>
         <nav class="nav-links">
-            <a href="doctor-dashboard.html" class="nav-item"><span>&#128202;</span> Dashboard</a>
-            <a href="doctor-appointments.html" class="nav-item"><span>&#128197;</span> Appointments</a>
-            <a href="doctor-patients.html" class="nav-item"><span>&#128100;</span> Patients</a>
-            <a href="doctor-reports.html" class="nav-item active"><span>&#128203;</span> Reports</a>
+            <a href="doctor-dashboard.html" class="nav-item">
+                <i data-lucide="layout-dashboard" class="lucide-icon"></i> Dashboard
+            </a>
+            <a href="doctor-appointments.html" class="nav-item">
+                <i data-lucide="calendar" class="lucide-icon"></i> Appointments
+            </a>
+            <a href="doctor-patients.html" class="nav-item">
+                <i data-lucide="users" class="lucide-icon"></i> Patients
+            </a>
+            <a href="doctor-reports.html" class="nav-item active">
+                <i data-lucide="clipboard-list" class="lucide-icon"></i> Reports
+            </a>
         </nav>
         <div class="user-profile-card">
             <img id="userAvatar" src="https://ui-avatars.com/api/?name=Doctor&background=1667C2&color=fff" class="avatar" alt="Doctor">
@@ -109,10 +118,12 @@
             </div>
         </div>
     </aside>
-    <main class="main-content">
+    <main class="main-content animate-up">
         <header>
             <div class="page-title">
-                <h1>Clinical Reports</h1>
+                <h1 style="display:flex; align-items:center; gap:15px;">
+                    <i data-lucide="folder-archive" style="width:36px;height:36px;color:var(--brand-blue);"></i> Medical Reports
+                </h1>
                 <p>View patient documents, lab summaries, and urgent review files from across your practice.</p>
             </div>
             <div class="search-bar">
@@ -146,6 +157,7 @@
             document.getElementById('userAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=1667C2&color=fff`;
             
             loadDoctorData(displayName);
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         });
 
         async function loadDoctorData(doctorName) {
@@ -175,7 +187,7 @@
                 return `
                     <div class="patient-folder">
                         <div class="folder-header" onclick="toggleFolder(this)">
-                            <h3>📂 ${patient.name}</h3>
+                            <h3 style="display:flex; align-items:center; gap:8px;"><i data-lucide="folder" style="width:18px;height:18px;color:var(--brand-blue);"></i> ${patient.name}</h3>
                             <span class="status-pill status-new" style="background: var(--brand-blue); color: white;">${patient.history.length} Consultation Summaries</span>
                         </div>
                         <div class="folder-content">
@@ -195,6 +207,7 @@
                     </div>
                 `;
             }).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         window.toggleFolder = function(header) {

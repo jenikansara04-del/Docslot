@@ -5,7 +5,43 @@
 :root {
     --sidebar-width: 280px;
     --brand-blue: #1667C2;
+    --brand-blue-glow: rgba(22, 103, 194, 0.3);
+    --accent-green: #34A853;
+    --bg-light: #F3F8FF;
+    --text-main: #102A48;
+    --text-muted: #5A7DAF;
+    --neo-bg: #F0F4F8;
+    --neo-shadow-light: #ffffff;
+    --neo-shadow-dark: #d1d9e6;
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.4);
 }
+
+/* Premium Animations */
+@keyframes slideUpFade {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulseGlow {
+    0% { box-shadow: 0 0 0 0 var(--brand-blue-glow); }
+    70% { box-shadow: 0 0 0 10px rgba(22, 103, 194, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(22, 103, 194, 0); }
+}
+
+.animate-up { animation: slideUpFade 0.6s cubic-bezier(0.165, 0.84, 0.44, 1) forwards; }
+.animate-right { animation: slideInRight 0.5s cubic-bezier(0.165, 0.84, 0.44, 1) forwards; }
+
+/* Custom Scrollbar for Premium Feel */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-light); }
+::-webkit-scrollbar-thumb { background: var(--brand-blue); border-radius: 10px; border: 2px solid var(--bg-light); }
+::-webkit-scrollbar-thumb:hover { background: #0F4F95; }
 
 /* Global Reset for Internal Styles */
 body {
@@ -177,4 +213,128 @@ body {
 
 .med-block, .dash-med-block {
     padding: 12px !important;
+}
+
+/* --- Premium Custom Time Picker --- */
+.premium-time-container {
+    position: relative; width: 100%;
+}
+
+.time-btn-trigger {
+    width: 100%; padding: 14px 18px; border-radius: 16px; 
+    background: var(--neo-bg); color: var(--text-main); font-weight: 700;
+    display: flex; align-items: center; gap: 12px; cursor: pointer;
+    box-shadow: 5px 5px 10px var(--neo-shadow-dark), -5px -5px 10px var(--neo-shadow-light);
+    border: 1px solid rgba(255,255,255,0.4); transition: 0.3s;
+}
+.time-btn-trigger:hover { 
+    box-shadow: 8px 8px 16px var(--neo-shadow-dark), -8px -8px 16px var(--neo-shadow-light);
+}
+
+.premium-time-picker {
+    position: absolute; top: calc(100% + 12px); left: 0; z-index: 2000;
+    width: 300px; padding: 25px; border-radius: 30px;
+    background: var(--glass-bg); backdrop-filter: blur(20px);
+    box-shadow: 20px 20px 60px var(--neo-shadow-dark), -20px -20px 60px var(--neo-shadow-light);
+    border: 1px solid var(--glass-border);
+    display: none; transform-origin: top; animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.premium-time-picker.active { display: block; }
+
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+.tp-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; height: 200px;
+}
+
+.tp-col {
+    display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none;
+    background: rgba(0,0,0,0.02); border-radius: 15px; padding: 10px 0;
+    box-shadow: inset 3px 3px 6px var(--neo-shadow-dark), inset -3px -3px 6px var(--neo-shadow-light);
+}
+.tp-col::-webkit-scrollbar { display: none; }
+
+.tp-item {
+    padding: 12px 5px; text-align: center; color: var(--text-muted);
+    font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s;
+    border-radius: 10px; margin: 2px 8px;
+}
+.tp-item:hover { background: rgba(22,103,194,0.05); color: var(--brand-blue); }
+.tp-item.selected { background: var(--brand-blue); color: white; font-weight: 800; box-shadow: 0 5px 15px var(--brand-blue-glow); }
+
+.tp-actions {
+    display: flex; gap: 10px; margin-top: 20px;
+}
+.tp-btn {
+    flex: 1; padding: 10px; border-radius: 12px; border: none; cursor: pointer; font-weight: 700; font-size: 13px;
+}
+.tp-btn-cancel { background: var(--neo-bg); color: var(--text-main); }
+/* --- Premium Date Input --- */
+.premium-date-input {
+    width: 100%; padding: 16px 22px; border: none; border-radius: 20px;
+    background: var(--neo-bg); color: var(--text-main); font-weight: 700; font-family: inherit;
+    box-shadow: inset 6px 6px 12px var(--neo-shadow-dark), inset -6px -6px 12px var(--neo-shadow-light);
+    outline: none; transition: 0.3s; margin-bottom: 30px; border: 1px solid rgba(255,255,255,0.4);
+    text-align: center; font-size: 16px;
+}
+.premium-date-input:focus { 
+    box-shadow: inset 8px 8px 16px var(--neo-shadow-dark), inset -8px -8px 16px var(--neo-shadow-light);
+}
+
+.emergency-modal-overlay {
+    position: fixed; inset: 0; 
+    background: rgba(240, 244, 248, 0.85); backdrop-filter: blur(15px);
+    display: none; align-items: center; justify-content: center; z-index: 99999;
+    transition: 0.3s ease;
+}
+.emergency-modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
+
+.emergency-modal-card {
+    background: var(--glass-bg); backdrop-filter: blur(25px);
+    border-radius: 40px; padding: 45px; width: 480px; max-width: 90vw;
+    box-shadow: 25px 25px 70px rgba(0,0,0,0.1), -25px -25px 70px rgba(255,255,255,0.8);
+    border: 1px solid var(--glass-border); text-align: center;
+    animation: slideUpFade 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+.emergency-icon-box {
+    width: 70px; height: 70px; border-radius: 20px; background: rgba(239, 68, 68, 0.1);
+    color: #ef4444; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px auto; box-shadow: 10px 10px 20px var(--neo-shadow-dark), -10px -10px 20px var(--neo-shadow-light);
+}
+
+.emergency-calendar-box {
+    background: var(--neo-bg);
+    border-radius: 30px;
+    padding: 20px;
+    border: 1px solid rgba(255,255,255,0.4);
+    box-shadow: inset 8px 8px 16px var(--neo-shadow-dark), inset -8px -8px 16px var(--neo-shadow-light);
+}
+
+.emergency-calendar-box .calendar-day {
+    padding: 8px 0;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 12px;
+    transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--text-main);
+}
+
+.emergency-calendar-box .calendar-day:hover:not(.empty):not(.disabled) {
+    background: var(--white);
+    color: var(--brand-blue);
+    transform: scale(1.1);
+    box-shadow: 4px 4px 8px var(--neo-shadow-dark);
+}
+
+.emergency-calendar-box .calendar-day.selected {
+    background: var(--brand-blue) !important;
+    color: white !important;
+    box-shadow: 0 4px 15px rgba(22, 103, 194, 0.3);
+}
+
+.emergency-calendar-box .calendar-day.disabled {
+    opacity: 0.2;
+    cursor: not-allowed;
+    filter: grayscale(1);
 }
