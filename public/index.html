@@ -25,42 +25,46 @@
     <div class="morph-shape shape-2"></div>
 
     <header class="navbar">
-        <div class="logo-brand" onclick="window.location.href='index.html'" style="cursor: pointer;">
-            <div class="logo-diamond">
-                <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                </svg>
-            </div>
-            <span class="logo-text">DocSlot</span>
-        </div>
-        
-        <nav class="nav-links">
-            
-            <a href="myappointment.html" class="auth-required patient-only" style="display: none;">Dashboard</a>
-            <a href="appointment.html" class="auth-required patient-only" style="display: none;">Schedule</a>
-            <a href="medicalvault.html" class="auth-required patient-only" style="display: none;">Records</a>
-            <a href="doctor-dashboard.html" class="auth-required doctor-only" style="display: none;">Doctor Dashboard</a>
-        </nav>
+        <div class="nav-left-cluster">
+            <div class="nav-auth">
+                <span class="nav-icon" id="defaultUserIcon" title="Profile"><i data-lucide="user" class="lucide-icon"></i></span>
 
-        <div class="nav-auth">
-            <span class="nav-icon" title="Notifications"><i data-lucide="bell" class="lucide-icon"></i></span>
-            <span class="nav-icon" id="defaultUserIcon" title="Profile"><i data-lucide="user" class="lucide-icon"></i></span>
-
-            <div class="profile-dropdown-wrapper" id="profileDropdownWrapper" style="display: none; position: relative; margin-left: 10px;">
-                <div id="userAvatarContainer" style="cursor: pointer; border-radius: 50%; overflow: hidden; width: 38px; height: 38px; background-color: #34A853; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"></div>
-                
-                <div class="profile-dropdown-menu" id="profileMenu">
-                    <ul>
-                        <li><a href="profile.html"><i data-lucide="user" class="lucide-icon"></i> My Profile</a></li>
-                        <li><a href="medicalvault.html"><i data-lucide="folder-heart" class="lucide-icon"></i> Medical Vault</a></li>
-                        <li><a href="#" id="logoutBtn"><i data-lucide="log-out" class="lucide-icon"></i> Log Out</a></li>
-                    </ul>
+                <div class="profile-dropdown-wrapper" id="profileDropdownWrapper" style="display: none; position: relative; margin-left: 10px;">
+                    <div id="userAvatarContainer" style="cursor: pointer; border-radius: 50%; overflow: hidden; width: 38px; height: 38px; background-color: #34A853; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"></div>
+                    
+                    <div class="profile-dropdown-menu" id="profileMenu">
+                        <ul>
+                            <li><a href="profile.html"><i data-lucide="user" class="lucide-icon"></i> My Profile</a></li>
+                            <li><a href="medicalvault.html"><i data-lucide="folder-heart" class="lucide-icon"></i> Medical Vault</a></li>
+                            <li><a href="#" id="logoutBtn"><i data-lucide="log-out" class="lucide-icon"></i> Log Out</a></li>
+                        </ul>
+                    </div>
                 </div>
+
+                <a href="sign-in_sign-up.html" id="signinLink">
+                    <button class="btn-signin-premium">Sign In</button>
+                </a>
             </div>
 
-            <a href="sign-in_sign-up.html" id="signinLink">
-                <button class="btn-signin-premium">Sign In</button>
-            </a>
+            <nav class="nav-links">
+                <a href="myappointment.html" class="auth-required patient-only" style="display: none;">Dashboard</a>
+                <a href="appointment.html" class="auth-required patient-only" style="display: none;">Schedule</a>
+                <a href="medicalvault.html" class="auth-required patient-only" style="display: none;">Records</a>
+                <a href="doctor-dashboard.html" class="auth-required doctor-only" style="display: none;">Doctor Dashboard</a>
+                <a href="admin-dashboard.html" class="auth-required admin-only" style="display: none;">Admin Panel</a>
+            </nav>
+        </div>
+
+        <div class="nav-right-cluster">
+            <div id="roleBadgeContainer"></div>
+            <div class="logo-brand" onclick="window.location.href='index.html'" style="cursor: pointer;">
+                <div class="logo-diamond">
+                    <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                </div>
+                <span class="logo-text">DocSlot</span>
+            </div>
         </div>
     </header>
 
@@ -80,11 +84,32 @@
             </div>
 
             <div class="hero-visual" data-aos="fade-left" data-aos-delay="400">
-    <div class="doctor-card-main">
-        <img src="sign2.jpg" alt="Medical Neon Visual" class="full-card-img">
-    </div>
-
-</div>
+                <div class="hero-visual-composition">
+                    <div class="doctor-card-main">
+                        <img src="sign2.jpg" alt="Medical Neon Visual" class="full-card-img">
+                    </div>
+                    <!-- Floating Glass Card 1 -->
+                    <div class="floating-glass-card top-left animate-float">
+                        <div class="card-icon"><i data-lucide="activity" style="color:var(--teal-primary); width:20px; height:20px;"></i></div>
+                        <div>
+                            <h4>Live Queue</h4>
+                            <p>Track in real-time</p>
+                        </div>
+                    </div>
+                    <!-- Floating Glass Card 2 -->
+                    <div class="floating-glass-card bottom-right animate-float-delayed">
+                        <div class="avatars-group">
+                            <img src="https://ui-avatars.com/api/?name=Dr+S&background=1667C2&color=fff" alt="Dr">
+                            <img src="https://ui-avatars.com/api/?name=Dr+A&background=0F4F95&color=fff" alt="Dr">
+                            <span class="more-count">+50</span>
+                        </div>
+                        <div>
+                            <h4>Specialists</h4>
+                            <p>Available right now</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </main>
 
@@ -106,9 +131,17 @@
                 </div>
 
                 <!-- Tall Feature: Queue Intelligence -->
-                <div class="bento-item bento-tall" data-aos="fade-up" data-aos-delay="100">
-                    <div class="bento-icon teal-bg" style="background: var(--teal-primary); color: white;"><i data-lucide="activity" class="lucide-icon" style="color:white;"></i></div>
-                    <div class="bento-content">
+                <div class="bento-item bento-tall" data-aos="fade-up" data-aos-delay="100" style="position: relative; overflow: hidden;">
+                    <div class="bento-icon teal-bg" style="background: var(--teal-primary); color: white; position: relative; z-index: 2;"><i data-lucide="activity" class="lucide-icon" style="color:white;"></i></div>
+                    
+                    <!-- Zen Mode Orb -->
+                    <div class="zen-orb-container">
+                        <div class="zen-orb"></div>
+                        <div class="zen-orb-glow"></div>
+                        <div class="zen-orb-ripple"></div>
+                    </div>
+
+                    <div class="bento-content" style="position: relative; z-index: 2;">
                         <h3>Queue Intelligence</h3>
                         <p>Real-time queue tracking keeps you informed. Arrive exactly when needed.</p>
                         <div class="bento-stat" data-target="8">08m</div>
@@ -139,6 +172,25 @@
             </div>
         </div>
     </section>
+
+    <!-- Interactive Symptom Constellation Section -->
+    <section class="symptom-constellation-section">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <span class="label-caps">AI SYMPTOM MAPPING</span>
+                <h2>Find Specialists <span class="teal-gradient">Intuitively.</span></h2>
+                <p>Interact with our smart constellation. Connect your symptoms directly to the right medical experts.</p>
+            </div>
+            
+            <div class="constellation-wrapper" data-aos="zoom-in" data-aos-delay="100">
+                <canvas id="constellationCanvas"></canvas>
+                <div class="constellation-overlay">
+                    <p class="instruction-text"><i data-lucide="mouse-pointer-click" class="lucide-icon"></i> Drag nodes to explore connections</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <section class="journey-section">
         <div class="container">
             <div class="section-header" data-aos="fade-up">
@@ -219,7 +271,7 @@
                     <span class="availability-dot">Available Today</span>
                 </div>
                 <div class="doc-info">
-                    <h3>Dr. Sarah Jenkins</h3>
+                    <h3>Dr. Anand Misra</h3>
                     <p class="specialty">Senior Cardiologist</p>
                     <div class="rating"><i data-lucide="star" style="width:14px; height:14px; fill:#FFD700; color:#FFD700; display:inline-block; vertical-align:middle;"></i> 4.9 (120+ Reviews)</div>
                     <button class="btn-book-small" onclick="window.location.href='appointment.html'">Book Slot</button>
@@ -245,7 +297,7 @@
                     <span class="availability-dot">Available Today</span>
                 </div>
                 <div class="doc-info">
-                    <h3>Dr. Elena Rodriguez</h3>
+                    <h3>Dr. Saloni Suchakx</h3>
                     <p class="specialty">Pediatrician</p>
                     <div class="rating"><i data-lucide="star" style="width:14px; height:14px; fill:#FFD700; color:#FFD700; display:inline-block; vertical-align:middle;"></i> 4.8 (200+ Reviews)</div>
                     <button class="btn-book-small" onclick="window.location.href='appointment.html'">Book Slot</button>
@@ -288,26 +340,7 @@
             </div>
             <div class="testimonial-scroll-container">
                 <div class="testimonial-track" id="testimonialTrack">
-                    <div class="testimonial-card">
-                        <p class="review">&ldquo;I loved the queue tracking feature. I waited at a coffee shop until it was my turn!&rdquo;</p>
-                        <div class="author">- Jane Doe</div>
-                    </div>
-                    <div class="testimonial-card">
-                        <p class="review">&ldquo;Fast, easy, and completely transparent. Highly recommended!&rdquo;</p>
-                        <div class="author">- John Smith</div>
-                    </div>
-                    <div class="testimonial-card">
-                        <p class="review">&ldquo;Found my specialist in minutes instead of weeks. Brilliant system.&rdquo;</p>
-                        <div class="author">- Sarah J.</div>
-                    </div>
-                    <div class="testimonial-card">
-                        <p class="review">&ldquo;No more crowded waiting rooms. This app changes everything.&rdquo;</p>
-                        <div class="author">- Michael Lee</div>
-                    </div>
-                    <div class="testimonial-card">
-                        <p class="review">&ldquo;Absolutely incredible UI, felt like using a premium service all the way.&rdquo;</p>
-                        <div class="author">- Priya P.</div>
-                    </div>
+                    <!-- Dynamic Reviews will be injected here -->
                 </div>
             </div>
         </div>
@@ -356,12 +389,48 @@
                 <span class="label-caps">CONTACT</span>
                 <h3>Send us a message</h3>
                 <p>Ask anything about appointments, specialists, or how the platform works.</p>
-                <form class="contact-form">
-                    <input type="text" placeholder="Your name" required>
-                    <input type="email" placeholder="Your email" required>
-                    <textarea placeholder="How can we help?" rows="5" required></textarea>
-                    <button type="submit" class="btn btn-primary">Send Message</button>
+                <form class="contact-form" id="mainContactForm">
+                    <input type="text" id="contactName" placeholder="Your name" required>
+                    <input type="email" id="contactEmail" placeholder="Your email" required>
+                    <input type="text" id="contactSubject" placeholder="Subject" required>
+                    <textarea id="contactMessage" placeholder="How can we help?" rows="5" required></textarea>
+                    <button type="submit" class="btn btn-primary" id="contactSubmitBtn">Send Message</button>
                 </form>
+                <script>
+                    document.getElementById('mainContactForm')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const btn = document.getElementById('contactSubmitBtn');
+                        const originalText = btn.innerText;
+                        
+                        const name = document.getElementById('contactName').value;
+                        const email = document.getElementById('contactEmail').value;
+                        const subject = document.getElementById('contactSubject').value;
+                        const message = document.getElementById('contactMessage').value;
+
+                        btn.innerText = 'Sending...';
+                        btn.disabled = true;
+
+                        try {
+                            const res = await fetch('/api/contact', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ name, email, subject, message })
+                            });
+                            const result = await res.json();
+                            if (result.success) {
+                                showPopup("Message Sent!", "We've received your inquiry and will get back to you soon.");
+                                document.getElementById('mainContactForm').reset();
+                            } else {
+                                showPopup("Error", result.error, true);
+                            }
+                        } catch (err) {
+                            showPopup("Network Error", "Please check your connection and try again.", true);
+                        } finally {
+                            btn.innerText = originalText;
+                            btn.disabled = false;
+                        }
+                    });
+                </script>
             </div>
         </div>
     </div>
@@ -412,10 +481,30 @@
             <div class="footer-newsletter">
                 <h4>Stay Updated</h4>
                 <p>Receive health insights and platform updates.</p>
-                <form class="subscribe-form">
-                    <input type="email" placeholder="Your email address">
-                    <button type="submit">Join</button>
+                <form class="subscribe-form" id="newsletterForm">
+                    <input type="email" id="subscriberEmail" placeholder="Your email address" required>
+                    <button type="submit" id="subscribeBtn">Join</button>
                 </form>
+                <script>
+                    document.getElementById('newsletterForm')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const email = document.getElementById('subscriberEmail').value;
+                        const btn = document.getElementById('subscribeBtn');
+                        
+                        btn.innerText = '...';
+                        try {
+                            const res = await fetch('/api/subscribe', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ email })
+                            });
+                            const result = await res.json();
+                            showPopup(result.success ? "Subscribed!" : "Notice", result.message, !result.success);
+                            if (result.success) document.getElementById('newsletterForm').reset();
+                        } catch (e) { showPopup("Error", "Subscription failed. Please try again.", true); }
+                        finally { btn.innerText = 'Join'; }
+                    });
+                </script>
             </div>
         </div>
 
@@ -460,6 +549,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (session) {
             let isDoctor = false;
+            let isAdmin = false;
 
             // Always check backend to ensure they have a profile, especially for Google OAuth.
             // This prevents bypassing profile completion if old localStorage data exists.
@@ -469,6 +559,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (profData.success && profData.profile) {
                     profile = profData.profile;
                     isDoctor = (profile.role === 'doctor');
+                    isAdmin = (profile.role === 'admin');
                     localStorage.setItem('docslot_profile', JSON.stringify(profile));
                 } else {
                     // Account without profile data!
@@ -484,14 +575,30 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (profile.role === 'doctor') {
                         isDoctor = true;
                     }
+                    if (profile.role === 'admin') isAdmin = true;
                 }
             }
 
             // Apply Role-Based Navigation
+            const roleBadgeContainer = document.getElementById('roleBadgeContainer');
             if (isDoctor) {
                 document.querySelectorAll('.doctor-only').forEach(el => el.style.display = 'inline-block');
+                if (roleBadgeContainer) {
+                    roleBadgeContainer.innerHTML = '<span class="role-badge doctor-badge"><i data-lucide="stethoscope" class="lucide-icon"></i> Doctor Portal</span>';
+                }
+                document.querySelector('.navbar').classList.add('navbar-doctor');
+            } else if (isAdmin) {
+                document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'inline-block');
+                if (roleBadgeContainer) {
+                    roleBadgeContainer.innerHTML = '<span class="role-badge" style="background:#7c3aed; color:white;"><i data-lucide="shield-check" class="lucide-icon"></i> Admin Panel</span>';
+                }
+                document.querySelector('.navbar').classList.add('navbar-admin');
             } else {
                 document.querySelectorAll('.patient-only').forEach(el => el.style.display = 'inline-block');
+                if (roleBadgeContainer) {
+                    roleBadgeContainer.innerHTML = '<span class="role-badge patient-badge"><i data-lucide="user-check" class="lucide-icon"></i> Patient Portal</span>';
+                }
+                document.querySelector('.navbar').classList.add('navbar-patient');
             }
 
             document.getElementById('signinLink').style.display = 'none';
@@ -553,6 +660,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 // Advanced counter animation for stats
+
+async function loadPublicReviews() {
+    const track = document.getElementById('testimonialTrack');
+    try {
+        const res = await fetch('/api/admin/reviews'); // Admin route for demo, ideally a public one
+        const data = await res.json();
+        if (data.success && data.reviews.length > 0) {
+            track.innerHTML = data.reviews.filter(r => !r.is_hidden).slice(0, 8).map(r => `
+                <div class="testimonial-card">
+                    <div style="margin-bottom:15px; color:#FFD700;">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
+                    <p class="review">&ldquo;${r.comment || 'Great experience with the doctor and the platform synchronization.'}&rdquo;</p>
+                    <div class="author">- ${r.patient_profiles?.full_name || 'Verified Patient'} <span style="font-weight:400; opacity:0.6;">reviewed</span> Dr. ${r.doctor_name}</div>
+                </div>
+            `).join('');
+        } else {
+            // Fallback to static if no reviews yet
+            track.innerHTML = `
+                <div class="testimonial-card">
+                    <p class="review">&ldquo;Fast, easy, and completely transparent. Highly recommended!&rdquo;</p>
+                    <div class="author">- John Smith</div>
+                </div>
+                <div class="testimonial-card">
+                    <p class="review">&ldquo;Found my specialist in minutes instead of weeks. Brilliant system.&rdquo;</p>
+                    <div class="author">- Sarah J.</div>
+                </div>`;
+        }
+    } catch (e) { console.error("Review fetch failed", e); }
+}
+
 const animateStats = () => {
     const stats = document.querySelectorAll('.stat-number');
     
@@ -602,11 +738,13 @@ const animateStats = () => {
 };
 
 document.addEventListener('DOMContentLoaded', animateStats);
+document.addEventListener('DOMContentLoaded', loadPublicReviews);
 </script>
 
 <!-- AOS Initialization and Dynamic Actions -->
 <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
 <script src="interactivity.js"></script>
+<script src="constellation.js"></script>
 <script>
     // Initialize AOS
     AOS.init({
@@ -628,6 +766,57 @@ document.addEventListener('DOMContentLoaded', animateStats);
 
     // Initialize Lucide
     if (typeof lucide !== 'undefined') lucide.createIcons();
+</script>
+
+<!-- Custom Premium Popup Modal -->
+<div id="customPopupOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); backdrop-filter:blur(10px); z-index:10000; align-items:center; justify-content:center; opacity:0; transition:opacity 0.3s ease; padding: 20px;">
+    <div id="customPopupBox" style="background:white; padding:40px; border-radius:32px; width:100%; max-width:400px; text-align:center; box-shadow:0 25px 60px rgba(0,0,0,0.2); transform:translateY(30px); transition:transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+        <div id="popupIcon" style="width:72px; height:72px; background:#dcfce7; color:#166534; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 24px; font-size:32px;">
+            <i data-lucide="check-circle"></i>
+        </div>
+        <h2 id="popupTitle" style="font-family:'Outfit', sans-serif; font-size:24px; color:#1e293b; margin-bottom:12px; font-weight: 800;">Success!</h2>
+        <p id="popupMessage" style="font-size:15px; color:#64748b; line-height:1.6; margin-bottom:30px; font-family: 'Inter', sans-serif;">Your message has been sent successfully.</p>
+        <button onclick="closePopup()" class="btn btn-primary" style="width:100%; padding:16px; border-radius:18px; font-weight:800; font-size: 15px; box-shadow: 0 8px 20px rgba(22, 103, 194, 0.3);">Dismiss</button>
+    </div>
+</div>
+
+<script>
+    function showPopup(title, message, isError = false) {
+        const overlay = document.getElementById('customPopupOverlay');
+        const box = document.getElementById('customPopupBox');
+        const icon = document.getElementById('popupIcon');
+        const titleEl = document.getElementById('popupTitle');
+        const msgEl = document.getElementById('popupMessage');
+
+        titleEl.innerText = title;
+        msgEl.innerText = message;
+
+        if (isError) {
+            icon.style.background = '#fff1f2';
+            icon.style.color = '#e11d48';
+            icon.innerHTML = '<i data-lucide="alert-circle"></i>';
+        } else {
+            icon.style.background = '#dcfce7';
+            icon.style.color = '#10b981';
+            icon.innerHTML = '<i data-lucide="check-circle"></i>';
+        }
+
+        overlay.style.display = 'flex';
+        setTimeout(() => {
+            overlay.style.opacity = '1';
+            box.style.transform = 'translateY(0)';
+        }, 10);
+        
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function closePopup() {
+        const overlay = document.getElementById('customPopupOverlay');
+        const box = document.getElementById('customPopupBox');
+        overlay.style.opacity = '0';
+        box.style.transform = 'translateY(30px)';
+        setTimeout(() => { overlay.style.display = 'none'; }, 300);
+    }
 </script>
 
 </body>

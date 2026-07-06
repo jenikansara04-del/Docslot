@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verification Pending | DocSlot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --brand-blue: #1667C2;
+            --brand-blue-glow: rgba(22, 103, 194, 0.3);
+            --neo-bg: #F0F4F8;
+            --neo-shadow-light: #ffffff;
+            --neo-shadow-dark: #d1d9e6;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--neo-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: var(--text-main);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+        }
+
+        .neo-card {
+            background: var(--neo-bg);
+            border-radius: 40px;
+            padding: 50px 40px;
+            text-align: center;
+            box-shadow: 20px 20px 60px var(--neo-shadow-dark), 
+                       -20px -20px 60px var(--neo-shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .icon-container {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 30px;
+            border-radius: 50%;
+            background: var(--neo-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 10px 10px 20px var(--neo-shadow-dark), 
+                       inset -10px -10px 20px var(--neo-shadow-light);
+            color: var(--brand-blue);
+        }
+
+        .icon-container i {
+            width: 40px;
+            height: 40px;
+            stroke-width: 2px;
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 28px;
+            color: var(--brand-blue);
+            margin: 0 0 15px 0;
+            font-weight: 800;
+        }
+
+        p.subtitle {
+            font-size: 15px;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin: 0 0 30px 0;
+            font-weight: 500;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, rgba(22, 103, 194, 0.05), rgba(22, 103, 194, 0.01));
+            border: 1px solid rgba(22, 103, 194, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 35px;
+        }
+
+        .info-box p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--brand-blue);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 16px 20px;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            box-sizing: border-box;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--brand-blue);
+            color: white;
+            box-shadow: 0 10px 20px var(--brand-blue-glow);
+        }
+
+        .btn-primary:hover {
+            background: #1255a1;
+            transform: translateY(-2px);
+            box-shadow: 0 15px 25px var(--brand-blue-glow);
+        }
+
+        .btn-secondary {
+            background: var(--neo-bg);
+            color: var(--text-muted);
+            margin-top: 15px;
+            box-shadow: 8px 8px 16px var(--neo-shadow-dark), 
+                       -8px -8px 16px var(--neo-shadow-light);
+        }
+
+        .btn-secondary:hover {
+            color: var(--text-main);
+            box-shadow: inset 4px 4px 8px var(--neo-shadow-dark), 
+                       inset -4px -4px 8px var(--neo-shadow-light);
+        }
+
+        /* Decorative Background */
+        .decoration {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(40px);
+            z-index: -1;
+            opacity: 0.4;
+        }
+        .decoration.blue {
+            width: 300px;
+            height: 300px;
+            background: var(--brand-blue);
+            top: -150px;
+            right: -150px;
+        }
+        .decoration.teal {
+            width: 250px;
+            height: 250px;
+            background: #34A853;
+            bottom: -100px;
+            left: -100px;
+            opacity: 0.2;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="neo-card">
+            <div class="decoration blue"></div>
+            <div class="decoration teal"></div>
+
+            <div class="icon-container">
+                <i data-lucide="shield-alert"></i>
+            </div>
+
+            <h1>Account Under Review</h1>
+            <p class="subtitle">Welcome to DocSlot! Your professional credentials are currently being verified by our administrative team.</p>
+
+            <div class="info-box">
+                <p><i data-lucide="clock" style="width: 16px; height: 16px;"></i> Verification is typically completed within 48 working hours.</p>
+            </div>
+
+            <button class="btn btn-primary" onclick="checkStatus()">
+                <i data-lucide="refresh-cw" style="width: 18px; height: 18px;" id="refreshIcon"></i> Check Status
+            </button>
+
+            <button class="btn btn-secondary" onclick="logout()">
+                <i data-lucide="log-out" style="width: 18px; height: 18px;"></i> Log Out
+            </button>
+        </div>
+    </div>
+
+    <!-- Supabase SDK & Auth Logic -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        lucide.createIcons();
+
+        let _supabase;
+
+        async function init() {
+            try {
+                const configRes = await fetch('/api/config');
+                const config = await configRes.json();
+                _supabase = supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+            } catch (err) {
+                console.error("Failed to load config", err);
+            }
+        }
+        init();
+
+        async function checkStatus() {
+            const icon = document.getElementById('refreshIcon');
+            icon.classList.add('lucide-spin');
+            
+            try {
+                const profileStr = localStorage.getItem('docslot_profile');
+                if (profileStr && _supabase) {
+                    const localProfile = JSON.parse(profileStr);
+                    
+                    // Fetch fresh profile from DB
+                    const profRes = await fetch(`/api/profile/${localProfile.id}`);
+                    const profData = await profRes.json();
+                    
+                    if (profData.success && profData.profile) {
+                        const freshProfile = profData.profile;
+                        localStorage.setItem('docslot_profile', JSON.stringify(freshProfile));
+                        
+                        if (freshProfile.is_verified) {
+                            // Verification complete! Redirect to dashboard
+                            window.location.href = '/doctor-dashboard.html';
+                        } else {
+                            // Still not verified
+                            setTimeout(() => {
+                                alert("Your account is still pending verification. Please check back later.");
+                            }, 500);
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("Status check failed", err);
+            } finally {
+                setTimeout(() => icon.classList.remove('lucide-spin'), 500);
+            }
+        }
+
+        async function logout() {
+            if (_supabase) {
+                await _supabase.auth.signOut();
+            }
+            localStorage.removeItem('docslot_session');
+            localStorage.removeItem('docslot_profile');
+            window.location.href = '/sign-in_sign-up.html';
+        }
+
+        // Add a simple spin animation for the refresh icon
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .lucide-spin {
+                animation: spin 1s linear infinite;
+            }
+            @keyframes spin {
+                100% { transform: rotate(360deg); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

@@ -7,6 +7,7 @@
     
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
@@ -94,6 +95,29 @@
         }
 
         .avatar { width: 44px; height: 44px; border-radius: 14px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        /* --- REVIEW SECTION STYLES --- */
+        .review-mini-card {
+            background: white; border-radius: 20px; padding: 18px 24px; display: flex; 
+            justify-content: space-between; align-items: center; border: 1px solid var(--border);
+            margin-bottom: 12px; transition: 0.4s;
+        }
+        .review-mini-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.05); }
+
+        .rating-star {
+            width: 32px; height: 32px; color: #E2E8F0; cursor: pointer; transition: 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            stroke-width: 1.5px;
+        }
+        .rating-star:hover { transform: scale(1.2); color: #FFD700; }
+        .rating-star.active { color: #FFD700; fill: #FFD700; transform: scale(1.1); }
+
+        .star-rating i { pointer-events: auto; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.4); opacity: 0; }
+            100% { transform: scale(1); opacity: 0.5; }
+        }
 
         /* --- MAIN CONTENT --- */
         .main-content { flex: 1; padding: 40px 60px; overflow-y: auto; }
@@ -194,6 +218,7 @@
         .status-in-progress { background: #FEF3C7; color: #92400E; animation: pulse 2s infinite; }
         .status-completed { background: #F1F5F9; color: #475569; }
         .status-cancelled { background: #FEE2E2; color: #991B1B; }
+        .status-rescheduled { background: #E0E7FF; color: #3730A3; }
 
         @keyframes pulse {
             0% { opacity: 1; transform: scale(1); }
@@ -289,6 +314,79 @@
         .v-submit:active { box-shadow: inset 4px 4px 8px var(--neo-shadow-dark), inset -4px -4px 8px var(--neo-shadow-light); transform: scale(0.98); }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: 0.8; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* --- LIVE QUEUE VISUALIZER --- */
+        .live-queue-card {
+            background: white; border-radius: 30px; padding: 25px; margin-bottom: 30px;
+            box-shadow: 20px 20px 60px var(--neo-shadow-dark), -20px -20px 60px var(--neo-shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.8); animation: slideIn 0.8s ease-out; display: none;
+        }
+        .queue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .queue-status-badge { 
+            background: #e8f0fe; color: var(--brand-blue); padding: 8px 16px; border-radius: 12px;
+            font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .queue-timer { font-size: 24px; font-weight: 800; color: #2d3748; font-family: 'Outfit', sans-serif; }
+
+        /* Stepper Progress Bar */
+        .queue-progress-container { position: relative; padding: 40px 0; margin-bottom: 20px; }
+        .queue-line { 
+            position: absolute; top: 50%; left: 0; width: 100%; height: 6px; 
+            background: #edf2f7; transform: translateY(-50%); border-radius: 3px; z-index: 1;
+        }
+        .queue-line-fill { 
+            position: absolute; top: 50%; left: 0; height: 6px; 
+            background: var(--brand-blue); transform: translateY(-50%); border-radius: 3px; 
+            z-index: 2; transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); width: 0%;
+        }
+        .queue-steps { display: flex; justify-content: space-between; position: relative; z-index: 3; }
+        .queue-step { 
+            width: 50px; height: 50px; background: white; border: 4px solid #edf2f7;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-weight: 800; color: #a0aec0; transition: all 0.5s ease; position: relative;
+        }
+        .queue-step.active { border-color: var(--brand-blue); color: var(--brand-blue); box-shadow: 0 0 20px rgba(22, 103, 194, 0.3); transform: scale(1.1); }
+        .queue-step.completed { background: var(--brand-blue); border-color: var(--brand-blue); color: white; }
+        .queue-step-label { 
+            position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+            white-space: nowrap; font-size: 11px; font-weight: 700; color: #718096;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+
+        .queue-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 30px; }
+        .q-info-item { text-align: center; padding: 15px; background: #f8fafc; border-radius: 20px; border: 1px solid #edf2f7; }
+        .q-info-val { display: block; font-size: 18px; font-weight: 800; color: #1a202c; margin-bottom: 4px; }
+        .q-info-lbl { display: block; font-size: 10px; font-weight: 700; color: #718096; text-transform: uppercase; }
+
+        .live-pulse { width: 10px; height: 10px; background: #2ecc71; border-radius: 50%; display: inline-block; margin-right: 8px; animation: pulse 2s infinite; }
+        
+        .dash-toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: var(--brand-blue); color: white; padding: 16px 32px; border-radius: 20px;
+            font-weight: 700; box-shadow: 0 15px 30px rgba(16, 64, 127, 0.2);
+            z-index: 9999; transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); opacity: 0;
+        }
+        .dash-toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        /* --- RESCHEDULE CALENDAR & SLOTS --- */
+        .calendar-wrapper { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; text-align: center; margin-bottom: 20px; }
+        .day-label { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .date-cell { padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; background: #F8FAFC; border: 1px solid var(--border); }
+        .date-cell:hover:not(.disabled) { background: #E2E8F0; }
+        .date-cell.selected { background: var(--brand-blue); color: #FFFFFF; box-shadow: 0 4px 12px rgba(22, 103, 194, 0.3); border-color: var(--brand-blue); }
+        .date-cell.disabled { opacity: 0.2; cursor: not-allowed; }
+        .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px; margin-top: 10px; max-height: 150px; overflow-y: auto; padding-right: 5px; }
+        .slot-chip { padding: 10px 8px; border-radius: 12px; background: #F8FAFC; border: 2px solid var(--border); cursor: pointer; transition: 0.3s; font-size: 12px; font-weight: 700; text-align: center; color: var(--text-main); }
+        .slot-chip:hover:not(.booked) { border-color: var(--brand-blue); transform: translateY(-2px); background: #FFFFFF; }
+        .slot-chip.selected { background: var(--brand-blue); color: white; border-color: var(--brand-blue); box-shadow: 0 4px 12px rgba(22,103,194,0.2); }
+        .slot-chip.booked { opacity: 0.4; cursor: not-allowed; background: #E2E8F0; border-style: dashed; }
+        
+        .form-input {
+            width: 100%; border: 2px solid var(--border); border-radius: 16px; padding: 14px 18px; font-size: 14px; background: #F8FAFC; outline: none; transition: all 0.3s ease; font-family: inherit; margin-bottom: 20px;
+        }
+        .form-input:focus { border-color: var(--brand-blue); background: #FFFFFF; box-shadow: 0 0 0 4px rgba(22, 103, 194, 0.08); }
     </style>
 </head>
 <body>
@@ -310,7 +408,7 @@
             <a href="medicalvault.html" class="nav-item">
                 <i data-lucide="folder-heart" class="lucide-icon"></i> Medical Vault
             </a>
-            <a href="#" class="nav-item">
+            <a href="messages.html" class="nav-item">
                 <i data-lucide="message-square" class="lucide-icon"></i> Messages
             </a>
             <a href="profile.html" class="nav-item">
@@ -338,6 +436,68 @@
             </button>
         </header>
 
+        <div class="header-content">
+            <h1 class="main-title">My Appointments</h1>
+            <p class="subtitle">Real-time status and upcoming visits</p>
+        </div>
+
+        <!-- LIVE QUEUE VISUALIZER -->
+        <div id="liveQueueVisualizer" class="live-queue-card">
+            <div class="queue-header">
+                <div>
+                    <span class="queue-status-badge"><span class="live-pulse"></span>Live Queue Tracker</span>
+                    <h3 id="q-doctor-name" style="margin: 8px 0 0 0; color: #2d3748; font-size: 18px;">Dr. Loading...</h3>
+                </div>
+                <div style="text-align: right;">
+                    <div class="q-info-lbl">Est. Arrival</div>
+                    <div id="q-timer" class="queue-timer">00:00:00</div>
+                </div>
+            </div>
+
+            <div class="queue-progress-container">
+                <div class="queue-line"></div>
+                <div id="q-line-fill" class="queue-line-fill"></div>
+                <div class="queue-steps">
+                    <div class="queue-step" id="step-start">
+                        <i data-lucide="play"></i>
+                        <span class="queue-step-label">Shift Start</span>
+                    </div>
+                    <div class="queue-step" id="step-current">
+                        <i data-lucide="users"></i>
+                        <span class="queue-step-label">Now Seeing</span>
+                    </div>
+                    <div class="queue-step" id="step-you">
+                        <i data-lucide="user-check"></i>
+                        <span class="queue-step-label">Your Turn</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="queue-info-grid">
+                <div class="q-info-item">
+                    <span id="q-token-val" class="q-info-val">#0</span>
+                    <span class="q-info-lbl">Your Token</span>
+                </div>
+                <div class="q-info-item">
+                    <span id="q-ahead-val" class="q-info-val">0</span>
+                    <span class="q-info-lbl">People Ahead</span>
+                </div>
+                <div class="q-info-item">
+                    <span id="q-wait-val" class="q-info-val">--</span>
+                    <span class="q-info-lbl">Est. Wait</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PENDING REVIEWS SECTION -->
+        <div id="pendingReviewsSection" style="display: none; margin-bottom: 40px; background: #fff; padding: 30px; border-radius: 32px; box-shadow: var(--shadow-premium);">
+            <h3 style="font-family: 'Playfair Display', serif; font-size: 22px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
+                <i data-lucide="star" style="color: #FBBF24; fill: #FBBF24; width: 22px; height: 22px;"></i> Rate Your Experience
+            </h3>
+            <div id="pendingReviewsList"></div>
+        </div>
+
+        <div id="loading" class="loading">
         <div class="dashboard-grid">
             <div class="card-live">
                 <div class="queue-head">
@@ -606,6 +766,16 @@
                     
                     const tokenPlaceholderId = `token-${appointment.id}`;
                     
+                    let allowCancel = true;
+                    if (appointment.appointment_date && appointment.appointment_time) {
+                        const aptDate = new Date(`${appointment.appointment_date} ${appointment.appointment_time}`);
+                        const now = new Date();
+                        const diffHours = (aptDate - now) / (1000 * 60 * 60);
+                        if (diffHours < 2) {
+                            allowCancel = false;
+                        }
+                    }
+                    
                     const rowHtml = `
                         <div class="apt-row" style="background: #f6fbff;" id="apt-${appointment.id}" onclick="selectAppointmentForQueue('${appointment.id}')">
                             <div style="display: flex; align-items: center; gap: 20px;">
@@ -625,8 +795,8 @@
                                 <span class="status-pill status-${(appointment.status || 'Confirmed').toLowerCase().replace(' ', '-')}" style="margin-bottom: 8px; display: block;">
                                     ${appointment.status || 'Confirmed'}
                                 </span>
-                                ${appointment.status === 'Confirmed' ? 
-                                    `<button class="btn-action" style="background:#e74c3c" onclick="cancelAppointment(event, '${appointment.id}', '${appointment.appointment_date}', '${appointment.appointment_time}')">Cancel Slot</button>` : 
+                                ${(['Confirmed', 'Rescheduled'].includes(appointment.status) && allowCancel) ? 
+                                    `<button class="btn-action" style="background:#e74c3c" onclick="cancelAppointment(event, '${appointment.id}', '${appointment.appointment_date}', '${appointment.appointment_time}', '${appointment.doctor_name}', '${appointment.purpose || ''}')">Cancel Slot</button>` : 
                                     (appointment.status === 'Completed' ? 
                                         `<button class="btn-action" style="background:var(--accent-green)" onclick="openRatingModal(event, '${appointment.id}', '${appointment.doctor_name}')">Rate Visit</button>` : 
                                         ''
@@ -660,6 +830,33 @@
             } else {
                 container.innerHTML = '<p style="color: var(--text-muted); padding: 20px; text-align: center; border: 1px dashed var(--border); border-radius: 12px;">No upcoming appointments.</p>';
             }
+
+            // Populate Pending Reviews (Completed visits not yet rated)
+            const pendingContainer = document.getElementById('pendingReviewsList');
+            const pendingSection = document.getElementById('pendingReviewsSection');
+            
+            // Logic: In a real app, you'd check a 'is_reviewed' flag. 
+            // Here we show all 'Completed' ones for rating.
+            const unrated = result.data.filter(a => a.status === 'Completed').slice(0, 3);
+            
+            if (unrated.length > 0) {
+                pendingSection.style.display = 'block';
+                pendingContainer.innerHTML = unrated.map(a => `
+                    <div class="review-mini-card animate-up">
+                        <div>
+                            <h5 style="font-size: 15px; font-weight: 800;">Dr. ${a.doctor_name}</h5>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Consultation on ${a.appointment_date}</p>
+                        </div>
+                        <button class="btn-action" style="background:var(--accent-green); padding: 10px 20px; font-size: 13px;" 
+                            onclick="openRatingModal(event, '${a.id}', '${a.doctor_name}')">
+                            Rate Visit
+                        </button>
+                    </div>
+                `).join('');
+            } else {
+                pendingSection.style.display = 'none';
+            }
+
         } catch(err) {
             container.innerHTML = '<p style="color: red;">Failed to load appointments.</p>';
             console.error(err);
@@ -667,10 +864,14 @@
     }
 
     let currentCancelId = null;
+    let currentCancelDoc = '';
+    let currentCancelPurpose = '';
 
-    async function cancelAppointment(event, id, date, time) {
+    async function cancelAppointment(event, id, date, time, docName, purpose) {
         if (event) event.stopPropagation();
         currentCancelId = id;
+        currentCancelDoc = docName;
+        currentCancelPurpose = purpose;
 
         // --- FE Time Check ---
         if (date && time) {
@@ -718,16 +919,184 @@
             if (result.success) {
                 closeCancelModal();
                 loadDatabaseAppointments(localStorage.getItem('docslot_session') ? JSON.parse(localStorage.getItem('docslot_session')).user.id : '');
-                // Show success message via neo modal if possible, or standard alert for now
-                alert("Appointment cancelled successfully. Remaining today: " + result.remaining);
+                showToast(`Appointment cancelled. Remaining today: ${result.remaining}`);
             } else {
-                alert("Failed to cancel: " + result.error);
+                showToast(result.error || "Cancellation failed", true);
             }
         } catch (err) {
-            alert("Network error: " + err.message);
+            showToast("Network error: " + err.message, true);
         } finally {
             btn.disabled = false;
             btn.innerText = "Yes, Cancel It";
+        }
+    }
+
+    /* --- RESCHEDULE LOGIC --- */
+    let rSelectedDate = '';
+    let rSelectedTime = '';
+    let rSelectedYear = '';
+
+    function closeRescheduleModals() {
+        document.getElementById('rescheduleStep1Modal').classList.remove('active');
+        document.getElementById('rescheduleStep2Modal').classList.remove('active');
+    }
+
+    function rescheduleAppointment() {
+        // Open Step 1
+        closeCancelModal();
+        document.getElementById('r-doc-name').innerText = currentCancelDoc;
+        document.getElementById('r-purpose').value = currentCancelPurpose || 'Rescheduled Consultation';
+        document.getElementById('rescheduleStep1Modal').classList.add('active');
+    }
+
+    function backToRescheduleStep1() {
+        document.getElementById('rescheduleStep2Modal').classList.remove('active');
+        document.getElementById('rescheduleStep1Modal').classList.add('active');
+    }
+
+    function nextRescheduleStep() {
+        document.getElementById('rescheduleStep1Modal').classList.remove('active');
+        generateRescheduleCalendar();
+        document.getElementById('rescheduleStep2Modal').classList.add('active');
+    }
+
+    function generateRescheduleCalendar() {
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        const maxDate = new Date(today);
+        maxDate.setDate(today.getDate() + 4);
+        
+        const currentMonth = today.getMonth();
+        const currentYear = today.getFullYear();
+        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        
+        const calendarGrid = document.getElementById('r-calendar-grid');
+        let htmlStr = `<div class="day-label">Sun</div><div class="day-label">Mon</div><div class="day-label">Tue</div><div class="day-label">Wed</div><div class="day-label">Thu</div><div class="day-label">Fri</div><div class="day-label">Sat</div>`;
+        
+        const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        
+        for (let i = 0; i < firstDay; i++) { htmlStr += `<div class="date-cell disabled"></div>`; }
+        for (let day = 1; day <= daysInMonth; day++) {
+            let cellDate = new Date(currentYear, currentMonth, day);
+            cellDate.setHours(0,0,0,0);
+            if (cellDate < today || cellDate > maxDate) {
+                htmlStr += `<div class="date-cell disabled">${day}</div>`;
+            } else {
+                let dString = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][currentMonth] + ' ' + (day < 10 ? '0' + day : day);
+                htmlStr += `<div class="date-cell" onclick="selectRDate('${dString}', this, ${currentYear})">${day}</div>`;
+            }
+        }
+        
+        let totalCells = firstDay + daysInMonth;
+        let rowsStr = totalCells > 35 ? 42 : 35;
+        let nextMonthDay = 1;
+        let nextMonth = currentMonth === 11 ? 0 : currentMonth + 1;
+        let nextMonthYear = currentMonth === 11 ? currentYear + 1 : currentYear;
+        
+        while(totalCells < rowsStr) {
+            let cellDate = new Date(nextMonthYear, nextMonth, nextMonthDay);
+            cellDate.setHours(0,0,0,0);
+            if (cellDate < today || cellDate > maxDate) {
+                htmlStr += `<div class="date-cell disabled" style="opacity: 0.1;">${nextMonthDay}</div>`;
+            } else {
+                let dString = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][nextMonth] + ' ' + (nextMonthDay < 10 ? '0' + nextMonthDay : nextMonthDay);
+                htmlStr += `<div class="date-cell" onclick="selectRDate('${dString}', this, ${nextMonthYear})" style="background: #eef7f5; color: var(--brand-blue); border: 1px solid var(--brand-blue);">${nextMonthDay}</div>`;
+            }
+            nextMonthDay++; totalCells++;
+        }
+
+        calendarGrid.innerHTML = htmlStr;
+        document.getElementById('r-slot-section').style.display = 'none';
+        document.getElementById('r-confirm-btn').disabled = true;
+        document.getElementById('r-confirm-btn').style.opacity = '0.5';
+    }
+
+    function selectRDate(dateStr, cell, year) {
+        document.querySelectorAll('#r-calendar-grid .date-cell').forEach(d => d.classList.remove('selected'));
+        cell.classList.add('selected');
+        rSelectedDate = dateStr + `, ${year}`;
+        document.getElementById('r-selected-date').innerText = `(${rSelectedDate})`;
+        document.getElementById('r-slot-section').style.display = 'block';
+        fetchRSlots(rSelectedDate);
+    }
+
+    async function fetchRSlots(date) {
+        const container = document.getElementById('r-slot-container');
+        container.innerHTML = '<p class="slot-loading">Fetching slots...</p>';
+        document.getElementById('r-confirm-btn').disabled = true;
+        document.getElementById('r-confirm-btn').style.opacity = '0.5';
+        rSelectedTime = '';
+
+        try {
+            const res = await fetch(`/api/doctor/available-slots?doctor_name=${encodeURIComponent(currentCancelDoc)}&date=${encodeURIComponent(date)}`);
+            const result = await res.json();
+            if (result.success) {
+                container.innerHTML = '';
+                if (result.slots.length === 0) {
+                    container.innerHTML = '<p class="slot-loading">No slots available.</p>';
+                    return;
+                }
+                result.slots.forEach(slot => {
+                    const chip = document.createElement('div');
+                    chip.className = `slot-chip ${slot.available ? '' : 'booked'}`;
+                    chip.innerText = slot.time;
+                    if (slot.available) {
+                        chip.onclick = () => selectRTime(slot.time, chip);
+                    } else {
+                        chip.title = "Booked";
+                    }
+                    container.appendChild(chip);
+                });
+            } else {
+                container.innerHTML = `<p class="slot-loading" style="color:red;">Error: ${result.error}</p>`;
+            }
+        } catch (e) {
+            container.innerHTML = '<p class="slot-loading" style="color:red;">Connection error.</p>';
+        }
+    }
+
+    function selectRTime(time, chip) {
+        document.querySelectorAll('#r-slot-container .slot-chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        rSelectedTime = time;
+        document.getElementById('r-confirm-btn').disabled = false;
+        document.getElementById('r-confirm-btn').style.opacity = '1';
+    }
+
+    async function confirmReschedule() {
+        const btn = document.getElementById('r-confirm-btn');
+        btn.disabled = true;
+        btn.innerText = "Rescheduling...";
+        
+        const purpose = document.getElementById('r-purpose').value;
+
+        try {
+            const res = await fetch(`/api/appointments/${currentCancelId}/reschedule`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    appointment_date: rSelectedDate,
+                    appointment_time: rSelectedTime,
+                    purpose: purpose,
+                    doctor_name: currentCancelDoc
+                })
+            });
+            const result = await res.json();
+            
+            if (result.success) {
+                closeRescheduleModals();
+                showToast(`Rescheduled! New Token: #${result.tokenNumber}`);
+                loadDatabaseAppointments(JSON.parse(localStorage.getItem('docslot_session')).user.id);
+            } else {
+                showToast(result.error || "Reschedule failed.", true);
+                btn.disabled = false;
+                btn.innerText = "Confirm";
+            }
+        } catch (e) {
+            showToast("Network error.", true);
+            btn.disabled = false;
+            btn.innerText = "Confirm";
         }
     }
 
@@ -815,6 +1184,12 @@
         selectedRating = 0;
         currentRatingApt = aptId;
         currentRatingDoc = docName;
+
+        // Reset modal state
+        document.getElementById('ratingInitialState').style.display = 'block';
+        document.getElementById('ratingSuccessState').style.display = 'none';
+        document.getElementById('reviewComment').value = '';
+
         document.getElementById('ratingModal').classList.add('active');
         document.getElementById('ratingDocName').innerText = `Dr. ${docName}`;
         resetStars();
@@ -838,36 +1213,258 @@
     }
 
     async function submitReview() {
-        if (selectedRating === 0) return alert('Please select a rating');
         const comment = document.getElementById('reviewComment').value;
+        if (!comment) return alert('Please enter your feedback');
+        
         const session = JSON.parse(localStorage.getItem('docslot_session'));
+        const profile = JSON.parse(localStorage.getItem('docslot_profile') || '{}');
+        const patientName = profile.full_name || (session?.user?.email?.split('@')[0] || 'Patient');
+
+        const btn = document.getElementById('btnSubmitReview');
+
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = 'Submitting...';
+        }
 
         try {
             const res = await fetch('/api/reviews', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    patient_id: session.user.id,
-                    doctor_name: currentRatingDoc,
-                    appointment_id: currentRatingApt,
-                    rating: selectedRating,
-                    comment
+                    patient_name: patientName,
+                    feedback: comment
                 })
             });
             const result = await res.json();
             if (result.success) {
-                alert('Thank you for your review!');
-                closeRatingModal();
-                // Optionally hide the button or show "Reviewed"
+                // Trigger Confetti Animation
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    zIndex: 2000
+                });
+
+                // Show Thank You Message inside the modal
+                document.getElementById('ratingInitialState').style.display = 'none';
+                document.getElementById('ratingSuccessState').style.display = 'block';
+
+                // Delay closing to let user enjoy the moment
+                setTimeout(() => {
+                    closeRatingModal();
+                    // Refresh list to hide the "Rate" button for this appointment
+                    loadDatabaseAppointments(session.user.id);
+                }, 3000);
             }
         } catch(err) {
             console.error('Failed to submit review:', err);
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = 'Submit Feedback';
+            }
+        }
+    }
+
+    let queueInterval = null;
+    let countdownInterval = null;
+
+    async function updateLiveQueue() {
+        const session = JSON.parse(localStorage.getItem('docslot_session'));
+        if (!session) return;
+
+        try {
+            const res = await fetch(`/api/queue/${session.user.id}`);
+            const data = await res.json();
+
+            if (data.success && data.tokenNumber > 0 && data.status !== 'Completed') {
+                const card = document.getElementById('liveQueueVisualizer');
+                card.style.display = 'block';
+
+                document.getElementById('q-doctor-name').innerText = data.doctor;
+                document.getElementById('q-token-val').innerText = `#${data.tokenNumber}`;
+                document.getElementById('q-ahead-val').innerText = data.peopleAhead;
+                document.getElementById('q-wait-val').innerText = `${data.waitTime}m`;
+
+                // Calculate Progress
+                // Progress is relative: (Current Seeing Token - 1) / (Your Token - 1)
+                // But we want a more absolute feel: 0 to 100%
+                let progress = 0;
+                if (data.currentSeeingToken >= data.tokenNumber) {
+                    progress = 100;
+                    document.getElementById('step-current').classList.add('completed');
+                    document.getElementById('step-you').classList.add('active');
+                } else {
+                    progress = (data.currentSeeingToken / data.tokenNumber) * 100;
+                    document.getElementById('step-current').classList.add('active');
+                    document.getElementById('step-you').classList.remove('active');
+                }
+                
+                document.getElementById('q-line-fill').style.width = `${progress}%`;
+                document.getElementById('step-start').classList.add('completed');
+                
+                if (data.currentSeeingToken > 1) {
+                    document.getElementById('step-current').classList.add('completed');
+                }
+
+                // Handle Countdown
+                startCountdown(data.doctorStartTime, data.appointmentTime, data.appointmentDate);
+            } else {
+                document.getElementById('liveQueueVisualizer').style.display = 'none';
+            }
+        } catch (e) {
+            console.error("Queue Sync Error:", e);
+        }
+    }
+
+    function startCountdown(startTimeStr, apptTimeStr, apptDateStr) {
+        if (countdownInterval) clearInterval(countdownInterval);
+        
+        const updateTimer = () => {
+            const now = new Date();
+            
+            // Format today's date in a way we can compare
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            const todayStr = `${monthNames[now.getMonth()]} ${now.getDate().toString().padStart(2, '0')}, ${now.getFullYear()}`;
+            
+            if (apptDateStr !== todayStr) {
+                document.getElementById('q-timer').innerText = "Upcoming";
+                return;
+            }
+
+            // Parse shift start and appointment time
+            const parseTime = (timeStr) => {
+                const [time, modifier] = timeStr.split(' ');
+                let [hours, minutes] = time.split(':');
+                if (hours === '12') hours = '00';
+                if (modifier === 'PM') hours = parseInt(hours, 10) + 12;
+                const d = new Date();
+                d.setHours(hours, minutes, 0, 0);
+                return d;
+            };
+
+            const shiftStart = parseTime(startTimeStr);
+            const apptTime = parseTime(apptTimeStr);
+
+            // The user wants: "When clock hits 11 AM (shift start), start countdown to 11:30 AM"
+            if (now < shiftStart) {
+                document.getElementById('q-timer').innerText = "Starting Soon";
+                return;
+            }
+
+            const diff = apptTime - now;
+
+            if (diff <= 0) {
+                document.getElementById('q-timer').innerText = "Ongoing";
+                document.getElementById('q-timer').style.color = "var(--brand-blue)";
+                return;
+            }
+
+            const h = Math.floor(diff / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+
+            document.getElementById('q-timer').innerText = 
+                `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            document.getElementById('q-timer').style.color = "#2d3748";
+        };
+
+        updateTimer();
+        countdownInterval = setInterval(updateTimer, 1000);
+    }
+
+    function showToast(msg, isError) {
+        const t = document.getElementById('dashToast');
+        t.innerText = msg;
+        t.style.background = isError ? '#e74c3c' : 'var(--brand-blue)';
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 4000);
+    }
+
+    let currentRating = 0;
+    let currentRatingAptId = null;
+
+    window.openRatingModal = function(e, id, docName) {
+        if (e) e.stopPropagation();
+        currentRatingAptId = id;
+        currentRating = 0;
+        document.getElementById('ratingDocName').innerText = `Dr. ${docName}`;
+        document.getElementById('reviewComment').value = '';
+        
+        // Reset stars
+        document.querySelectorAll('.rating-star').forEach(s => s.classList.remove('active'));
+        
+        document.getElementById('ratingInitialState').style.display = 'block';
+        document.getElementById('ratingSuccessState').style.display = 'none';
+        document.getElementById('ratingModal').style.display = 'flex';
+        if (window.lucide) lucide.createIcons();
+    }
+
+    window.closeRatingModal = function() {
+        document.getElementById('ratingModal').style.display = 'none';
+    }
+
+    window.setRating = function(n) {
+        currentRating = n;
+        document.querySelectorAll('.rating-star').forEach(s => {
+            const val = parseInt(s.getAttribute('data-star'));
+            if (val <= n) s.classList.add('active');
+            else s.classList.remove('active');
+        });
+    }
+
+    window.submitReview = async function() {
+        if (currentRating === 0) return showToast("Please select a star rating", true);
+        const comment = document.getElementById('reviewComment').value;
+        const btn = document.getElementById('btnSubmitReview');
+        
+        btn.disabled = true;
+        btn.innerText = "Analyzing...";
+
+        try {
+            const session = JSON.parse(localStorage.getItem('docslot_session'));
+            const profile = JSON.parse(localStorage.getItem('docslot_profile'));
+
+            const res = await fetch('/api/reviews', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    appointment_id: currentRatingAptId,
+                    patient_id: session.user.id,
+                    rating: currentRating,
+                    comment: comment,
+                    doctor_name: document.getElementById('ratingDocName').innerText.replace('Dr. ', '')
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('ratingInitialState').style.display = 'none';
+                document.getElementById('ratingSuccessState').style.display = 'block';
+                // Success animation if confetti exists
+                if (window.confetti) {
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                }
+                // Refresh list to hide the rated appointment from pending
+                initDashboard(); 
+            } else {
+                showToast(data.error || "Failed to submit review", true);
+                btn.disabled = false;
+                btn.innerText = "Submit Feedback";
+            }
+        } catch (e) {
+            showToast("Network error", true);
+            btn.disabled = false;
+            btn.innerText = "Submit Feedback";
         }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
         initDashboard();
         if (typeof lucide !== 'undefined') lucide.createIcons();
+        
+        // Start Live Queue Tracking
+        updateLiveQueue();
+        queueInterval = setInterval(updateLiveQueue, 15000); // Sync every 15s
     });
 
 </script>
@@ -884,28 +1481,99 @@
             Daily Limit: <span id="cancel-remaining">5/5</span> remaining
         </div>
 
-        <div class="neo-btn-group">
+        <div class="neo-btn-group" style="margin-bottom: 15px;">
             <button class="neo-btn neo-btn-primary" onclick="closeCancelModal()">Go Back</button>
             <button class="neo-btn neo-btn-danger" id="neo-confirm-btn" onclick="confirmCancellation()">Yes, Cancel It</button>
         </div>
+        <button class="neo-btn" id="neo-reschedule-btn" style="width: 100%; color: var(--brand-blue); border: 2px solid var(--brand-blue); background: white;" onclick="rescheduleAppointment()">Reschedule Instead</button>
     </div>
 </div>
 
 <div class="modal-overlay" id="ratingModal">
-    <div class="rating-card">
-        <h2 style="font-family: 'Playfair Display', serif;">Rate Your Visit</h2>
-        <p id="ratingDocName" style="color: var(--brand-blue); font-weight: 700; margin-top: 10px;">Doctor Name</p>
-        <div class="stars">
-            <span class="star" onclick="setRating(1)">⭐</span>
-            <span class="star" onclick="setRating(2)">⭐</span>
-            <span class="star" onclick="setRating(3)">⭐</span>
-            <span class="star" onclick="setRating(4)">⭐</span>
-            <span class="star" onclick="setRating(5)">⭐</span>
+    <div class="rating-card" style="max-width: 450px; border-radius: 28px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.2);">
+        <div id="ratingInitialState" style="padding: 10px;">
+            <div style="width: 60px; height: 60px; background: #EAF4FF; color: var(--brand-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 24px;">
+                <i data-lucide="star"></i>
+            </div>
+            <h2 style="font-family: 'Outfit', sans-serif; font-weight: 800; color: var(--text-main); margin-bottom: 8px;">Rate Your Visit</h2>
+            <p id="ratingDocName" style="color: var(--brand-blue); font-weight: 700; font-size: 16px; margin-bottom: 25px;">Dr. Smith</p>
+            
+            <div class="star-rating" style="display: flex; justify-content: center; gap: 12px; margin-bottom: 25px;">
+                <i data-lucide="star" class="rating-star" onclick="setRating(1)" data-star="1"></i>
+                <i data-lucide="star" class="rating-star" onclick="setRating(2)" data-star="2"></i>
+                <i data-lucide="star" class="rating-star" onclick="setRating(3)" data-star="3"></i>
+                <i data-lucide="star" class="rating-star" onclick="setRating(4)" data-star="4"></i>
+                <i data-lucide="star" class="rating-star" onclick="setRating(5)" data-star="5"></i>
+            </div>
+
+            <div style="text-align: left; margin-bottom: 20px;">
+                <label style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; display: block;">Your Experience</label>
+                <textarea id="reviewComment" class="form-input" placeholder="How was your visit? (e.g. Minimal wait, very thorough...)" style="height: 120px; resize: none; padding: 15px;"></textarea>
+            </div>
+
+            <button class="btn btn-primary" id="btnSubmitReview" style="width: 100%; padding: 16px; border-radius: 16px; font-weight: 800; font-size: 16px;" onclick="submitReview()">Submit Feedback</button>
+            <p style="margin-top: 15px; color: var(--text-muted); font-size: 13px; cursor: pointer; font-weight: 600;" onclick="closeRatingModal()">Maybe Later</p>
         </div>
-        <textarea id="reviewComment" class="review-text" placeholder="Tell us about your experience (optional)..."></textarea>
-        <button class="v-submit" style="width: 100%;" onclick="submitReview()">Submit Feedback</button>
-        <p style="margin-top: 20px; color: var(--text-muted); font-size: 13px; cursor: pointer;" onclick="closeRatingModal()">May be later</p>
+        <div id="ratingSuccessState" style="display: none; padding: 40px 30px; text-align: center; background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);">
+            <div style="position: relative; width: 100px; height: 100px; margin: 0 auto 30px;">
+                <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #dcfce7; border-radius: 50%; opacity: 0.5; animation: pulse 2s infinite;"></div>
+                <div style="position: relative; width: 80px; height: 80px; background: #22c55e; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 10px; color: white; box-shadow: 0 10px 25px rgba(34, 197, 94, 0.4);">
+                    <i data-lucide="check" style="width: 40px; height: 40px; stroke-width: 3;"></i>
+                </div>
+            </div>
+            <h2 style="font-family: 'Outfit', sans-serif; font-weight: 800; color: #1e293b; font-size: 28px; margin-bottom: 12px; letter-spacing: -0.5px;">Feedback Shared!</h2>
+            <p style="color: #64748b; font-size: 15px; line-height: 1.6; margin-bottom: 35px; font-weight: 500;">
+                Your review helps the community find quality care. Our <span style="color: var(--brand-blue); font-weight: 800;">Smart AI</span> is now generating your experience tags!
+            </p>
+            <button class="btn btn-primary" style="width: 100%; padding: 18px; border-radius: 20px; font-weight: 800; font-size: 16px; box-shadow: 0 10px 25px rgba(22, 103, 194, 0.3);" onclick="closeRatingModal()">
+                Return to Dashboard
+            </button>
+        </div>
     </div>
 </div>
+
+<!-- Reschedule Modals -->
+<div class="neo-modal-overlay" id="rescheduleStep1Modal">
+    <div class="neo-card">
+        <h2 class="neo-title">Reschedule Appointment</h2>
+        <p class="neo-text" style="margin-bottom: 20px;">Doctor: <span id="r-doc-name" style="font-weight: 800; color: var(--brand-blue);"></span></p>
+        
+        <div style="text-align: left; margin-bottom: 20px;">
+            <label style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; display: block;">Reason for Visit</label>
+            <input type="text" id="r-purpose" class="form-input" placeholder="e.g. Follow-up, Consultation">
+        </div>
+
+        <div class="neo-btn-group">
+            <button class="neo-btn neo-btn-danger" onclick="closeRescheduleModals()">Cancel</button>
+            <button class="neo-btn neo-btn-primary" onclick="nextRescheduleStep()">Next: Pick Slot</button>
+        </div>
+    </div>
+</div>
+
+<div class="neo-modal-overlay" id="rescheduleStep2Modal">
+    <div class="neo-card" style="width: 500px;">
+        <h2 class="neo-title">Select New Date & Time</h2>
+        
+        <div style="text-align: left;">
+            <div class="calendar-wrapper" id="r-calendar-grid">
+                <!-- Generated by JS -->
+            </div>
+            
+            <div id="r-slot-section" style="display: none;">
+                <p style="font-size: 13px; font-weight: 800; color: var(--brand-blue); margin-bottom: 5px;">Available Slots <span id="r-selected-date" style="color: var(--text-muted); font-weight: 600;"></span></p>
+                <div id="r-slot-container" class="slot-grid">
+                    <p class="slot-loading">Select a date...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="neo-btn-group" style="margin-top: 25px;">
+            <button class="neo-btn neo-btn-danger" onclick="backToRescheduleStep1()">Back</button>
+            <button class="neo-btn neo-btn-primary" id="r-confirm-btn" onclick="confirmReschedule()" disabled style="opacity: 0.5;">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<div id="dashToast" class="dash-toast"></div>
 </body>
 </html>

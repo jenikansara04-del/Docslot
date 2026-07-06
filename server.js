@@ -33,7 +33,33 @@ const toTitleCase = (str) => {
 
 const sanitizePhone = (str) => {
     if (!str) return '';
-    return str.replace(/[^0-9]/g, '').slice(0, 10);
+    const digits = str.replace(/[^0-9]/g, '');
+    // Take last 10 digits to handle cases where user includes country code (e.g. 91 or +91)
+    return digits.length > 10 ? digits.slice(-10) : digits;
+};
+
+// --- Helper: Parse Time String to Minutes ---
+const parseTimeStr = (tStr) => {
+    if (!tStr) return 0;
+    const match = tStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+    if (!match) return 0;
+    let [_, h, m, ampm] = match;
+    h = parseInt(h); m = parseInt(m);
+    if (ampm.toUpperCase() === 'PM' && h < 12) h += 12;
+    if (ampm.toUpperCase() === 'AM' && h === 12) h = 0;
+    return h * 60 + m;
+};
+
+const sortAppointmentsByTime = (appointments) => {
+    if (!appointments) return [];
+    return appointments.sort((a, b) => {
+        const timeA = parseTimeStr(a.appointment_time);
+        const timeB = parseTimeStr(b.appointment_time);
+        if (timeA === timeB) {
+            return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+        }
+        return timeA - timeB;
+    });
 };
 
 // --- GLOBAL: DATE FORMATTING ---
@@ -46,19 +72,50 @@ const formatDate = (date) => {
 const getTodayString = () => formatDate(new Date());
 
 // --- Meta WhatsApp Cloud API Client ---
-async function sendWhatsAppReminder(toPhone, aptDetails) {
+async function sendWhatsAppReminder(toPhone, aptDetails, options = {}) {
     if (!process.env.META_WA_ACCESS_TOKEN || !process.env.META_WA_PHONE_NUMBER_ID) {
         console.log('Meta credentials missing (META_WA_ACCESS_TOKEN or META_WA_PHONE_NUMBER_ID).');
-        return false;
+        return { ok: false, error: 'Missing credentials' };
     }
     
     // Normalize: strip spaces/dashes and ensure country code
-    let phone = toPhone.replace(/[\s\-()]/g, '');
-    if (phone.startsWith('+')) phone = phone.slice(1);
-    if (phone.length === 10) phone = '91' + phone; // default to India if no country code
+    let phone = (toPhone || '').toString().replace(/[^0-9]/g, '');
+    if (phone.length === 10) phone = '91' + phone; // Default to India (91) if 10 digits
+
+    const templateName = options.templateName || process.env.META_WA_TEMPLATE_NAME || "appointment_confirmation";
+    const languageCode = options.languageCode || process.env.META_WA_TEMPLATE_LANGUAGE || "en";
 
     try {
-        const response = await fetch(`https://graph.facebook.com/v19.0/${process.env.META_WA_PHONE_NUMBER_ID}/messages`, {
+        const useHeader = (options.useHeaderImage ?? (process.env.META_WA_TEMPLATE_USE_IMAGE_HEADER === 'true'));
+        const components = [];
+
+        if (useHeader) {
+            components.push({
+                type: "header",
+                parameters: [
+                    {
+                        type: "image",
+                        image: {
+                            link: options.headerImageUrl || process.env.META_WA_HEADER_IMAGE_URL || "https://images.unsplash.com/photo-1538108149393-fbbd81895907?q=80&w=1000&auto=format&fit=crop"
+                        }
+                    }
+                ]
+            });
+        }
+
+        components.push({
+            type: "body",
+            parameters: [
+                { type: "text", text: aptDetails.patient_name || "Patient" },
+                { type: "text", text: aptDetails.date || "TBD" },
+                { type: "text", text: aptDetails.doctor_name || "Doctor" },
+                { type: "text", text: aptDetails.department || "General" },
+                { type: "text", text: (aptDetails.tokenNumber || "N/A").toString() }
+            ]
+        });
+
+        const url = `https://graph.facebook.com/v19.0/${process.env.META_WA_PHONE_NUMBER_ID}/messages`;
+        const response = await fetch(url, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${process.env.META_WA_ACCESS_TOKEN}`,
@@ -69,33 +126,11 @@ async function sendWhatsAppReminder(toPhone, aptDetails) {
                 to: phone,
                 type: "template",
                 template: {
-                    name: "appointment_confirmation",
+                    name: templateName,
                     language: {
-                        code: "en"
+                        code: languageCode
                     },
-                    components: [
-                        {
-                            type: "header",
-                            parameters: [
-                                {
-                                    type: "image",
-                                    image: {
-                                        link: process.env.META_WA_HEADER_IMAGE_URL || "https://images.unsplash.com/photo-1538108149393-fbbd81895907?q=80&w=1000&auto=format&fit=crop"
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            type: "body",
-                            parameters: [
-                                { type: "text", text: aptDetails.patient_name || "Patient" },
-                                { type: "text", text: aptDetails.date || "TBD" },
-                                { type: "text", text: aptDetails.doctor_name || "Doctor" },
-                                { type: "text", text: aptDetails.department || "General" },
-                                { type: "text", text: (aptDetails.tokenNumber || "").toString() }
-                            ]
-                        }
-                    ]
+                    components: components
                 }
             })
         });
@@ -103,19 +138,44 @@ async function sendWhatsAppReminder(toPhone, aptDetails) {
         const data = await response.json();
         
         if (!response.ok) {
-            console.error(`Meta API Error for ${phone}:`, JSON.stringify(data));
-            return false;
+            if (response.status === 401) {
+                console.error(`[Meta WhatsApp] CRITICAL: Authentication Failed (401). Your META_WA_ACCESS_TOKEN has likely expired. Please update it in the .env file.`);
+            } else if (response.status === 400 && data.error?.code === 100) {
+                console.error(`[Meta WhatsApp] Phone Number Error: The number ${phone} is likely not a registered WhatsApp number or has an incorrect country code.`);
+            } else {
+                console.error(`[Meta WhatsApp] API Error for ${phone}:`, JSON.stringify(data, null, 2));
+            }
+            return { ok: false, status: response.status, data };
         }
 
-        console.log(`Meta WhatsApp template sent to ${phone}`);
-        return true;
+        console.log(`[Meta WhatsApp] Template sent to ${phone} successfully.`);
+        return { ok: true, data };
     } catch (err) {
-        console.error(`Meta WhatsApp request failed for ${phone}:`, err.message);
-        return false;
+        console.error(`[Meta WhatsApp] Request failed for ${phone}:`, err.message);
+        return { ok: false, error: err.message };
     }
 }
 
+// --- HELPER: LOG ADMIN ACTIONS (Consolidated at line 700) ---
+
+
+// --- GLOBAL STATE ---
+let isMaintenanceMode = false;
+
 const app = express();
+
+// --- MAINTENANCE MIDDLEWARE ---
+const maintenanceMiddleware = (req, res, next) => {
+    // Allow admin API routes and admin-related pages to bypass maintenance mode
+    if (isMaintenanceMode && !req.path.startsWith('/api/admin') && !req.path.includes('admin')) {
+        return res.status(503).json({
+            success: false,
+            maintenance: true,
+            message: "DocSlot is currently undergoing scheduled maintenance. Please check back soon!"
+        });
+    }
+    next();
+};
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -134,6 +194,8 @@ const activeConsultations = {}; // { appointmentId: startTime }
 
 // Middleware to parse incoming JSON data from your HTML forms
 app.use(express.json());
+
+app.use(maintenanceMiddleware);
 
 // Serve static files from the "public" directory
 app.use(express.static(path.join(__dirname, 'public')));
@@ -178,11 +240,20 @@ app.get('/api/doctor/analytics', async (req, res) => {
 // 2. TIMELINE: Fetch unified history for a patient
 app.get('/api/doctor/patient-timeline/:patientId', async (req, res) => {
     const { patientId } = req.params;
+    const { family_member_id } = req.query; // NEW: Support family view
     try {
+        let aptQuery = supabase.from('appointments').select('*').eq('patient_id', patientId);
+        let recQuery = supabase.from('medical_records').select('*').eq('patient_id', patientId);
+        
+        if (family_member_id) {
+            aptQuery = aptQuery.eq('family_member_id', family_member_id);
+            recQuery = recQuery.eq('family_member_id', family_member_id);
+        }
+
         const [ { data: apts }, { data: rx }, { data: records } ] = await Promise.all([
-            supabase.from('appointments').select('*').eq('patient_id', patientId).order('created_at', { ascending: false }),
+            aptQuery.order('created_at', { ascending: false }),
             supabase.from('prescriptions').select('*').eq('patient_id', patientId).order('created_at', { ascending: false }),
-            supabase.from('medical_records').select('*').eq('patient_id', patientId).order('uploaded_at', { ascending: false })
+            recQuery.order('uploaded_at', { ascending: false })
         ]);
         const timeline = [];
         (apts || []).forEach(a => timeline.push({ type: 'Appointment', date: a.appointment_date, title: a.purpose || 'Consultation', status: a.status, raw: a }));
@@ -260,7 +331,10 @@ app.post('/api/signup', async (req, res) => {
         if (authError) throw authError;
 
         if (authData.user) {
-            const tableName = profileData.role === 'doctor' ? 'doctor_profiles' : 'patient_profiles';
+            const tableName = 
+                profileData.role === 'doctor' ? 'doctor_profiles' : 
+                profileData.role === 'admin' ? 'admin_profiles' : 
+                'patient_profiles';
 
             // Push extra fields perfectly matching the user's Supabase profiles table
             const { error: profileError } = await supabase
@@ -297,12 +371,13 @@ app.post('/api/signin', async (req, res) => {
         if (error) throw error;
         
         // Fetch profile concurrently from both tables to improve performance
-        const [ { data: patientProfile }, { data: doctorProfile } ] = await Promise.all([
+        const [ { data: patientProfile }, { data: doctorProfile }, { data: adminProfile } ] = await Promise.all([
             supabase.from('patient_profiles').select('*').eq('id', data.session.user.id).maybeSingle(),
-            supabase.from('doctor_profiles').select('*').eq('id', data.session.user.id).maybeSingle()
+            supabase.from('doctor_profiles').select('*').eq('id', data.session.user.id).maybeSingle(),
+            supabase.from('admin_profiles').select('*').eq('id', data.session.user.id).maybeSingle()
         ]);
         
-        const profile = patientProfile || doctorProfile;
+        const profile = patientProfile || doctorProfile || adminProfile;
         
         res.json({ success: true, message: "Signed in successfully!", session: data.session, profile });
     } catch (err) {
@@ -338,12 +413,13 @@ app.get('/api/auth/google', async (req, res) => {
 // --- PROFILE ENTRY ROUTES ---
 app.get('/api/profile/:id', async (req, res) => {
     try {
-        const [ { data: patientProfile }, { data: doctorProfile } ] = await Promise.all([
+        const [ { data: patientProfile }, { data: doctorProfile }, { data: adminProfile } ] = await Promise.all([
             supabase.from('patient_profiles').select('*').eq('id', req.params.id).maybeSingle(),
-            supabase.from('doctor_profiles').select('*').eq('id', req.params.id).maybeSingle()
+            supabase.from('doctor_profiles').select('*').eq('id', req.params.id).maybeSingle(),
+            supabase.from('admin_profiles').select('*').eq('id', req.params.id).maybeSingle()
         ]);
         
-        const profile = patientProfile || doctorProfile;
+        const profile = patientProfile || doctorProfile || adminProfile;
         
         if (profile) {
             res.json({ success: true, profile });
@@ -352,6 +428,20 @@ app.get('/api/profile/:id', async (req, res) => {
         }
     } catch (err) {
         res.status(400).json({ success: false, error: err.message });
+    }
+});
+
+app.get('/api/specialties', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('specialties')
+            .select('*')
+            .eq('is_active', true)
+            .order('name');
+        if (error) throw error;
+        res.json({ success: true, specialties: data });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
     }
 });
 
@@ -383,7 +473,10 @@ app.post('/api/complete-profile', async (req, res) => {
         return res.status(400).json({ success: false, error: "Phone number must be exactly 10 digits." });
     }
     try {
-        const tableName = role === 'doctor' ? 'doctor_profiles' : 'patient_profiles';
+        const tableName = 
+            role === 'doctor' ? 'doctor_profiles' : 
+            role === 'admin' ? 'admin_profiles' : 
+            'patient_profiles';
 
         let profileData = { id, full_name, email, role, phone_number, dob, blood_group };
         if (role === 'doctor') {
@@ -416,6 +509,605 @@ app.post('/api/complete-profile', async (req, res) => {
     } catch (err) {
         res.status(400).json({ success: false, error: err.message });
     }
+});
+
+// --- ADMIN: SYSTEM ANALYTICS ---
+app.get('/api/admin/stats', async (req, res) => {
+    try {
+        const today = new Date().toISOString().split('T')[0];
+        const [patients, doctors, appointments, todayPatients, pendingDocs] = await Promise.all([
+            supabase.from('patient_profiles').select('id', { count: 'exact', head: true }),
+            supabase.from('doctor_profiles').select('id', { count: 'exact', head: true }).eq('is_verified', true),
+            supabase.from('appointments').select('id', { count: 'exact', head: true }),
+            supabase.from('patient_profiles').select('id', { count: 'exact', head: true }).gte('created_at', today),
+            supabase.from('doctor_profiles').select('id', { count: 'exact', head: true }).or('is_verified.eq.false,is_verified.is.null')
+        ]);
+
+        const fixedBookingFeePerAppointment = 10; // Example: $10 per appointment
+        const totalRevenue = (appointments.count || 0) * fixedBookingFeePerAppointment;
+
+        res.json({
+            success: true,
+            stats: { 
+                patients: patients.count, 
+                doctors: doctors.count, 
+                appointments: appointments.count, 
+                totalRevenue: totalRevenue,
+                todaySignups: todayPatients.count,
+                pendingVerifications: pendingDocs.count
+            }
+        });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN AUTH: MAGIC LINK ---
+app.post('/api/admin/auth/magic-link', async (req, res) => {
+    const { email } = req.body;
+    try {
+        const { data: admin, error: adminErr } = await supabase
+            .from('admin_profiles')
+            .select('*')
+            .eq('email', email)
+            .maybeSingle();
+        
+        if (adminErr || !admin) {
+            return res.status(404).json({ success: false, error: "Access Denied: Email not registered as Admin." });
+        }
+
+        const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+        const { error: linkErr } = await supabase
+            .from('admin_magic_links')
+            .insert([{ email, token, expires_at: expiresAt }]);
+        
+        if (linkErr) throw linkErr;
+
+        const magicLink = `http://${req.get('host')}/admin-dashboard.html?token=${token}`;
+        await transporter.sendMail({
+            from: '"DocSlot Security" <security@docslot.com>',
+            to: email,
+            subject: 'DocSlot Admin Magic Link',
+            html: `<p>Click <a href="${magicLink}">here</a> to login to your dashboard. Link expires in 15 mins.</p>`
+        });
+        res.json({ success: true, message: "Magic link sent!" });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: TEAM MANAGEMENT (OWNER ONLY) ---
+
+app.get('/api/admin/auth/verify', async (req, res) => {
+    const { token } = req.query;
+    try {
+        const { data: link, error: linkErr } = await supabase
+            .from('admin_magic_links')
+            .select('*')
+            .eq('token', token)
+            .gt('expires_at', new Date().toISOString())
+            .maybeSingle();
+        
+        if (linkErr || !link) return res.status(401).json({ success: false, error: "Invalid/Expired link." });
+
+        const { data: admin, error: adminErr } = await supabase
+            .from('admin_profiles')
+            .select('*')
+            .eq('email', link.email)
+            .maybeSingle();
+        
+        if (adminErr || !admin) throw new Error("Admin not found.");
+
+        // Mark as verified on first login
+        if (!admin.is_verified) {
+            await supabase.from('admin_profiles').update({ is_verified: true }).eq('id', admin.id);
+            admin.is_verified = true;
+        }
+
+        await supabase.from('admin_magic_links').delete().eq('token', token);
+        res.json({ success: true, admin });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: SEND SYSTEM ALERT ---
+app.post('/api/admin/send-alert', async (req, res) => {
+    const { message } = req.body;
+    if (!message) return res.status(400).json({ success: false, error: "Message is required." });
+
+    try {
+        const { error: dbError } = await supabase.from('system_alerts').insert([{ message }]);
+        if (dbError) throw dbError;
+
+        res.json({ success: true, message: "Alert successfully published to user Message centers via Database." });
+    } catch (err) { 
+        res.status(500).json({ success: false, error: err.message }); 
+    }
+});
+
+// --- PUBLIC: FETCH SYSTEM ALERTS ---
+app.get('/api/system-alerts', async (req, res) => {
+    try {
+        const { data, error } = await supabase.from('system_alerts').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+        res.json({ success: true, alerts: data || [] });
+    } catch (err) { 
+        res.status(500).json({ success: false, error: err.message }); 
+    }
+});
+
+// --- ADMIN: MASTER APPOINTMENT DIRECTORY ---
+app.get('/api/admin/all-appointments', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('appointments')
+            .select('*')
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+        res.json({ success: true, appointments: data || [] });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: DOCTOR VERIFICATION TOGGLE ---
+app.patch('/api/admin/doctors/:id/verify', async (req, res) => {
+    const { verified } = req.body;
+    try {
+        const { data, error } = await supabase
+            .from('doctor_profiles')
+            .update({ is_verified: verified })
+            .eq('id', req.params.id)
+            .select()
+            .single();
+        if (error) throw error;
+        
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'VERIFY_DOCTOR', `Doctor ID: ${req.params.id}`, { verified });
+
+        res.json({ success: true, message: `Doctor ${data.full_name} verification status: ${verified ? 'Verified' : 'Unverified'}.` });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: SYSTEM ANALYTICS DATA ---
+app.get('/api/admin/analytics', async (req, res) => {
+    try {
+        const [p, d, a] = await Promise.all([
+            supabase.from('patient_profiles').select('created_at'),
+            supabase.from('doctor_profiles').select('created_at'),
+            supabase.from('appointments').select('status, appointment_date')
+        ]);
+        res.json({
+            success: true,
+            data: { patients: p.data || [], doctors: d.data || [], appointments: a.data || [] }
+        });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- PATIENT: SUBMIT REVIEW WITH AI ANALYSIS ---
+app.post('/api/reviews', async (req, res) => {
+    const { patient_id, rating, comment, doctor_name } = req.body;
+    try {
+        let tags = [];
+        if (comment && comment.length > 5 && process.env.GEMINI_API_KEY) {
+            try {
+                const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
+                const prompt = `Analyze this doctor review: "${comment}". 
+                Extract 1-2 short positive tags like "Kind", "Fast", "Thorough". 
+                Return ONLY tags separated by commas. If negative, return "Needs Improvement".`;
+                
+                const result = await model.generateContent(prompt);
+                const text = result.response.text();
+                tags = text.split(',').map(t => t.trim().replace(/[^a-zA-Z ]/g, ""));
+            } catch (aiErr) { console.error("AI Tag Generation Failed:", aiErr); }
+        }
+
+        const { data, error } = await supabase
+            .from('reviews')
+            .insert([{ 
+                patient_id, 
+                rating, 
+                comment, 
+                doctor_name,
+                tags,
+                is_hidden: false
+            }])
+            .select()
+            .single();
+        
+        if (error) throw error;
+        res.json({ success: true, data });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: REVIEW MODERATION ---
+app.get('/api/admin/reviews', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('reviews')
+            .select('*, patient_profiles(full_name)')
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+        res.json({ success: true, reviews: data });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+app.patch('/api/admin/reviews/:id/status', async (req, res) => {
+    const { is_hidden } = req.body;
+    try {
+        const { error } = await supabase
+            .from('reviews')
+            .update({ is_hidden })
+            .eq('id', req.params.id);
+        if (error) throw error;
+
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'UPDATE_REVIEW_STATUS', `Review ID: ${req.params.id}`, { is_hidden });
+
+        res.json({ success: true, message: `Review ${is_hidden ? 'hidden' : 'visible'}.` });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+app.delete('/api/admin/reviews/:id', async (req, res) => {
+    try {
+        const { error } = await supabase
+            .from('reviews')
+            .delete()
+            .eq('id', req.params.id);
+        if (error) throw error;
+        
+        // Log the action
+        const adminEmail = req.headers['x-admin-email'] || 'System Admin';
+        logAudit(adminEmail, 'DELETE_REVIEW', `Review ID: ${req.params.id}`, { status: 'Success' });
+
+        res.json({ success: true, message: "Feedback removed." });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- HELPER: LOG ADMIN ACTION ---
+async function logAudit(admin_email, action, target, details = {}) {
+    try {
+        await supabase.from('audit_logs').insert([{
+            admin_email,
+            action,
+            target,
+            details
+        }]);
+    } catch (e) { console.error("Audit Logging Failed:", e); }
+}
+
+// --- ADMIN: FETCH AUDIT LOGS ---
+app.get('/api/admin/audit-logs', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('audit_logs')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(100);
+        if (error) throw error;
+        res.json({ success: true, logs: data });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: FETCH ALL USERS ---
+app.get('/api/admin/users', async (req, res) => {
+    try {
+        const [patients, doctors] = await Promise.all([
+            supabase.from('patient_profiles').select('*'),
+            supabase.from('doctor_profiles').select('*')
+        ]);
+
+        const allUsers = [
+            ...(patients.data || []).map(u => ({ ...u, role: 'patient' })),
+            ...(doctors.data || []).map(u => ({ ...u, role: 'doctor' }))
+        ];
+
+        res.json({ success: true, users: allUsers });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: RECENT ACTIVITY ---
+app.get('/api/admin/recent-appointments', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('appointments')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(10);
+        
+        if (error) throw error;
+        res.json({ success: true, appointments: data });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: UPDATE USER PROFILE ---
+app.patch('/api/admin/users/:id', async (req, res) => {
+    const userId = req.params.id;
+    let updatedFields = req.body;
+
+    // Sanitize common fields if present
+    if (updatedFields.full_name) updatedFields.full_name = toTitleCase(updatedFields.full_name);
+    if (updatedFields.phone_number) updatedFields.phone_number = sanitizePhone(updatedFields.phone_number);
+
+    // Ensure phone number is 10 digits if provided
+    if (updatedFields.phone_number && updatedFields.phone_number.length !== 10) {
+        return res.status(400).json({ success: false, error: "Phone number must be exactly 10 digits." });
+    }
+
+    try {
+        // First, determine the user's current role and table
+        const [patientProfile, doctorProfile, adminProfile] = await Promise.all([
+            supabase.from('patient_profiles').select('role').eq('id', userId).maybeSingle(),
+            supabase.from('doctor_profiles').select('role').eq('id', userId).maybeSingle(),
+            supabase.from('admin_profiles').select('role').eq('id', userId).maybeSingle()
+        ]);
+
+        let tableName = null;
+        if (patientProfile) tableName = 'patient_profiles';
+        else if (doctorProfile) tableName = 'doctor_profiles';
+        else if (adminProfile) tableName = 'admin_profiles';
+
+        if (!tableName) {
+            return res.status(404).json({ success: false, error: "User profile not found for update." });
+        }
+
+        // Update the profile in the determined table
+        const { data, error } = await supabase
+            .from(tableName)
+            .update(updatedFields)
+            .eq('id', userId)
+            .select()
+            .single();
+
+        if (error) throw error;
+        
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'UPDATE_USER', userId, { fields: Object.keys(updatedFields) });
+        res.json({ success: true, message: `User ${userId} profile updated successfully.`, profile: data });
+    } catch (err) {
+        console.error("[Admin] Update user error:", err.message);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// --- ADMIN: DELETE USER ---
+app.delete('/api/admin/users/:id', async (req, res) => {
+    const userId = req.params.id;
+    try {
+        // First, determine the user's role to delete from the correct profile table
+        const [patientProfile, doctorProfile, adminProfile] = await Promise.all([
+            supabase.from('patient_profiles').select('id').eq('id', userId).maybeSingle(),
+            supabase.from('doctor_profiles').select('id').eq('id', userId).maybeSingle(),
+            supabase.from('admin_profiles').select('id').eq('id', userId).maybeSingle()
+        ]);
+
+        let tableName = null;
+        if (patientProfile) tableName = 'patient_profiles';
+        else if (doctorProfile) tableName = 'doctor_profiles';
+        else if (adminProfile) tableName = 'admin_profiles';
+
+        if (tableName) {
+            await supabase.from(tableName).delete().eq('id', userId);
+        }
+
+        // Then, delete the user from Supabase Auth
+        const { error: authError } = await supabase.auth.admin.deleteUser(userId);
+        if (authError) throw authError;
+
+        // Log the deletion
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'DELETE_USER', userId, { table: tableName });
+
+        res.json({ success: true, message: `User ${userId} deleted successfully.` });
+    } catch (err) {
+        console.error("[Admin] Delete user error:", err.message);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// --- ADMIN: FETCH AUDIT LOGS ---
+app.get('/api/admin/audit-logs', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('admin_audit_logs')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(100);
+        if (error) throw error;
+        res.json({ success: true, logs: data });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: SETTINGS MANAGEMENT ---
+app.get('/api/admin/settings', async (req, res) => {
+    try {
+        const { data, error } = await supabase.from('settings').select('*');
+        if (error) throw error;
+        const settingsObj = {};
+        data.forEach(s => settingsObj[s.key] = s.value);
+        res.json({ success: true, settings: settingsObj });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+app.post('/api/admin/settings', async (req, res) => {
+    const { settings } = req.body; 
+    try {
+        const upserts = Object.entries(settings).map(([key, value]) => ({ key, value }));
+        const { error } = await supabase.from('settings').upsert(upserts, { onConflict: 'key' });
+        if (error) throw error;
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'UPDATE_SETTINGS', 'System Settings', { status: 'Updated' });
+        res.json({ success: true, message: "Settings updated successfully." });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: SPECIALTY MANAGEMENT ---
+app.get('/api/admin/specialties', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('specialties')
+            .select('*')
+            .order('name');
+        if (error) throw error;
+        res.json({ success: true, specialties: data });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+app.post('/api/admin/specialties', async (req, res) => {
+    const { name, icon } = req.body;
+    try {
+        const { data, error } = await supabase
+            .from('specialties')
+            .insert([{ name, icon, is_active: true }])
+            .select()
+            .single();
+        if (error) throw error;
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'ADD_SPECIALTY', name, { id: data.id });
+        res.json({ success: true, specialty: data });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+app.delete('/api/admin/specialties/:id', async (req, res) => {
+    try {
+        const { error } = await supabase.from('specialties').delete().eq('id', req.params.id);
+        if (error) throw error;
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'DELETE_SPECIALTY', req.params.id, { status: 'Deleted' });
+        res.json({ success: true, message: "Specialty deleted successfully." });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+app.patch('/api/admin/specialties/:id/toggle', async (req, res) => {
+    const { is_active } = req.body;
+    try {
+        const { error } = await supabase
+            .from('specialties')
+            .update({ is_active })
+            .eq('id', req.params.id);
+        if (error) throw error;
+        res.json({ success: true, message: `Specialty ${is_active ? 'enabled' : 'disabled'}.` });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: EXPORT APPOINTMENTS TO CSV ---
+app.get('/api/admin/export-appointments', async (req, res) => {
+    try {
+        const { data, error } = await supabase.from('appointments').select('*');
+        if (error) throw error;
+
+        const csvRows = ['ID,Patient,Doctor,Date,Time,Status'];
+        data.forEach(a => {
+            csvRows.push([a.id, a.patient_name, a.doctor_name, a.appointment_date, a.appointment_time, a.status].map(v => `"${v}"`).join(','));
+        });
+
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', 'attachment; filename=appointments_export.csv');
+        res.send(csvRows.join('\n'));
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: MAINTENANCE MODE TOGGLE ---
+app.post('/api/admin/maintenance', async (req, res) => {
+    const { enable } = req.body;
+    isMaintenanceMode = enable;
+    // Log Audit
+    logAudit(req.headers['x-admin-email'] || 'Admin', 'TOGGLE_MAINTENANCE', 'System Settings', { enabled: enable });
+    res.json({ success: true, message: `Maintenance mode ${enable ? 'enabled' : 'disabled'}.` });
+});
+
+// --- PUBLIC: CONTACT FORM SUBMISSION ---
+app.post('/api/contact', async (req, res) => {
+    const { name, email, subject, message } = req.body;
+    try {
+        const { data, error } = await supabase
+            .from('contact_messages')
+            .insert([{ name, email, subject, message }])
+            .select()
+            .single();
+        if (error) throw error;
+        res.json({ success: true, message: "Message sent successfully!" });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: VIEW & MANAGE CONTACT MESSAGES ---
+app.get('/api/admin/messages', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('contact_messages')
+            .select('*')
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+        res.json({ success: true, messages: data });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+app.delete('/api/admin/messages/:id', async (req, res) => {
+    try {
+        const { error } = await supabase.from('contact_messages').delete().eq('id', req.params.id);
+        if (error) throw error;
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'DELETE_MESSAGE', req.params.id, { status: 'Deleted' });
+        res.json({ success: true, message: "Message deleted successfully." });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- PUBLIC: NEWSLETTER SUBSCRIPTION ---
+app.post('/api/subscribe', async (req, res) => {
+    const { email } = req.body;
+    try {
+        const { error } = await supabase
+            .from('newsletter_subscribers')
+            .insert([{ email }]);
+        
+        if (error && error.code === '23505') { // Unique violation error code
+            return res.json({ success: true, message: "You are already subscribed to our newsletter!" });
+        }
+        if (error) throw error;
+        res.json({ success: true, message: "Thank you for subscribing!" });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: VIEW & MANAGE NEWSLETTER SUBSCRIBERS ---
+app.get('/api/admin/subscribers', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('newsletter_subscribers')
+            .select('*')
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+        res.json({ success: true, subscribers: data });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+app.delete('/api/admin/subscribers/:id', async (req, res) => {
+    try {
+        const { error } = await supabase.from('newsletter_subscribers').delete().eq('id', req.params.id);
+        if (error) throw error;
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'REMOVE_SUBSCRIBER', req.params.id, { status: 'Removed' });
+        res.json({ success: true, message: "Subscriber removed from list." });
+    } catch (err) { res.status(500).json({ success: false, error: err.message }); }
+});
+
+// --- ADMIN: SYSTEM HEALTH CHECK ---
+app.get('/api/admin/health', async (req, res) => {
+    const health = {
+        database: 'Checking...',
+        email_server: 'Checking...',
+        whatsapp_api: !!(process.env.META_WA_ACCESS_TOKEN && process.env.META_WA_PHONE_NUMBER_ID),
+        gemini_ai: !!process.env.GEMINI_API_KEY,
+        server_time: new Date().toISOString()
+    };
+
+    try {
+        // Simple query to verify DB connection
+        const { error } = await supabase.from('patient_profiles').select('id').limit(1);
+        health.database = error ? `Warning: ${error.message}` : 'Operational';
+    } catch (e) { health.database = 'Connection Failed'; }
+
+    try {
+        // Verify NodeMailer configuration
+        await transporter.verify();
+        health.email_server = 'Operational';
+    } catch (e) { health.email_server = 'Authentication Error'; }
+
+    res.json({ success: true, health });
 });
 
 // --- PROFILE: UPLOAD AVATAR WITH AI VERIFICATION ---
@@ -467,7 +1159,11 @@ app.post('/api/profile/upload-avatar', uploadAvatar.single('avatar'), async (req
         const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(fileName);
 
         // 4. Update Profile Table
-        const tableName = role === 'doctor' ? 'doctor_profiles' : 'patient_profiles';
+        const tableName = 
+            role === 'doctor' ? 'doctor_profiles' : 
+            role === 'admin' ? 'admin_profiles' : 
+            'patient_profiles';
+
         const { error: dbError } = await supabase
             .from(tableName)
             .update({ avatar_url: publicUrl })
@@ -545,13 +1241,29 @@ async function getNextAvailableSlot(doctorName, date) {
 
         let iterations = 0;
         const MAX_ITERATIONS = 200; // Safety limit to prevent freeze
+        
+        const now = new Date();
+        const queryDateObj = new Date(date);
+        const isToday = queryDateObj.toDateString() === now.toDateString();
+        const isPastDate = queryDateObj < new Date(now.toDateString());
 
         while (current < endTime && iterations < MAX_ITERATIONS) {
             iterations++;
             const timeStr = current.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
             
-            // SKIP if it's already booked OR if it's a break slot
-            if (!bookedTimes.has(timeStr) && !breakList.has(timeStr)) {
+            let isPastSlot = false;
+            if (isPastDate) {
+                isPastSlot = true;
+            } else if (isToday) {
+                const slotDateTime = new Date(queryDateObj);
+                slotDateTime.setHours(current.getHours(), current.getMinutes(), 0, 0);
+                if (slotDateTime < now) {
+                    isPastSlot = true;
+                }
+            }
+            
+            // SKIP if it's already booked OR if it's a break slot OR if it's in the past
+            if (!isPastSlot && !bookedTimes.has(timeStr) && !breakList.has(timeStr)) {
                 console.log(`[Slots] Assigned: ${timeStr}`);
                 return timeStr; 
             }
@@ -570,9 +1282,208 @@ async function getNextAvailableSlot(doctorName, date) {
     }
 }
 
+// --- NEW: GET ALL AVAILABLE SLOTS ---
+app.get('/api/doctor/available-slots', async (req, res) => {
+    let { doctor_name, date } = req.query;
+    if (!doctor_name || !date) return res.status(400).json({ success: false, error: "Doctor name and date required" });
+    
+    console.log(`[Slots] Fetching all slots for ${doctor_name} on ${date}`);
+    try {
+        const normalizedName = doctor_name.replace(/^Dr\.?\s*/i, '').trim();
+        
+        // 1. Get Doctor's working hours & breaks
+        const { data: doc, error: docError } = await supabase
+            .from('doctor_profiles')
+            .select('start_time, end_time, breaks')
+            .ilike('full_name', `%${normalizedName}%`)
+            .maybeSingle();
+
+        if (docError) throw docError;
+        if (!doc) return res.status(404).json({ success: false, error: "Doctor not found" });
+
+        const start = doc.start_time || '09:00:00';
+        const end = doc.end_time || '17:00:00';
+        const breaksArray = Array.isArray(doc.breaks) ? doc.breaks : [];
+        const breakList = new Set(breaksArray.map(b => (b || "").toString().toUpperCase()));
+
+        // 2. Get existing appointments (Confirmed OR Pending within 5 mins)
+        const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+        const { data: existingApts, error: aptErr } = await supabase
+            .from('appointments')
+            .select('appointment_time, status, created_at')
+            .ilike('doctor_name', `%${normalizedName}%`)
+            .eq('appointment_date', date)
+            .neq('status', 'Cancelled');
+
+        if (aptErr) throw aptErr;
+        
+        const bookedTimes = new Set();
+        const now = new Date();
+        (existingApts || []).forEach(a => {
+            const isConfirmed = a.status === 'Confirmed' || a.status === 'In Progress' || a.status === 'Completed';
+            const createdAt = new Date(a.created_at);
+            const isPendingValid = a.status === 'Pending' && (now - createdAt) < (5 * 60 * 1000);
+            
+            if (isConfirmed || isPendingValid) {
+                bookedTimes.add((a.appointment_time || "").toString().toUpperCase());
+            }
+        });
+
+        // 3. Generate all slots
+        let [sH, sM] = start.split(':').map(val => parseInt(val) || 0);
+        let [eH, eM] = end.split(':').map(val => parseInt(val) || 0);
+        
+        let current = new Date(2000, 0, 1, sH, sM, 0);
+        let endTime = new Date(2000, 0, 1, eH, eM, 0);
+        
+        if (endTime <= current) endTime.setDate(endTime.getDate() + 1);
+
+        const nowReal = new Date();
+        const queryDateObj = new Date(date);
+        const isToday = queryDateObj.toDateString() === nowReal.toDateString();
+        const isPastDate = queryDateObj < new Date(nowReal.toDateString());
+
+        const slots = [];
+        let iterations = 0;
+        while (current < endTime && iterations < 200) {
+            iterations++;
+            const timeStr = current.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+            
+            let isPastSlot = false;
+            if (isPastDate) {
+                isPastSlot = true;
+            } else if (isToday) {
+                const slotDateTime = new Date(queryDateObj);
+                slotDateTime.setHours(current.getHours(), current.getMinutes(), 0, 0);
+                if (slotDateTime < nowReal) {
+                    isPastSlot = true;
+                }
+            }
+
+            slots.push({
+                time: timeStr,
+                available: !isPastSlot && !bookedTimes.has(timeStr) && !breakList.has(timeStr),
+                isBreak: breakList.has(timeStr),
+                isPast: isPastSlot
+            });
+            
+            current.setMinutes(current.getMinutes() + 15);
+        }
+
+        res.json({ success: true, slots });
+    } catch (err) {
+        console.error("[Slots] Error fetching available slots:", err.message);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// --- NEW: LOCK SLOT ---
+app.post('/api/slots/lock', async (req, res) => {
+    const { doctor_name, appointment_date, appointment_time, patient_id } = req.body;
+    if (!doctor_name || !appointment_date || !appointment_time || !patient_id) {
+        return res.status(400).json({ success: false, error: "Missing required fields" });
+    }
+
+    try {
+        const normalizedName = doctor_name.replace(/^Dr\.?\s*/i, '').trim();
+        console.log(`[Slots] Locking slot ${appointment_time} for ${normalizedName} on ${appointment_date} by ${patient_id}`);
+        
+        // 1. Check if already booked/locked
+        const { data: existing } = await supabase
+            .from('appointments')
+            .select('id, status, created_at, patient_id')
+            .ilike('doctor_name', `%${normalizedName}%`)
+            .eq('appointment_date', appointment_date)
+            .eq('appointment_time', appointment_time.toUpperCase())
+            .neq('status', 'Cancelled');
+        
+        const isUnavailable = (existing || []).some(a => {
+            const isConfirmed = a.status === 'Confirmed' || a.status === 'In Progress' || a.status === 'Completed';
+            const createdAt = new Date(a.created_at);
+            const isPendingValid = a.status === 'Pending' && (new Date() - createdAt) < (5 * 60 * 1000);
+            
+            // NEW: If it's the SAME patient's own pending lock, don't block them
+            if (a.patient_id === patient_id && a.status === 'Pending') return false;
+
+            return isConfirmed || isPendingValid;
+        });
+
+        if (isUnavailable) {
+            return res.status(400).json({ success: false, error: "Slot is no longer available" });
+        }
+
+        // 2. Remove any previous locks for this patient on this date/doctor (to allow switching slots)
+        await supabase
+            .from('appointments')
+            .delete()
+            .eq('patient_id', patient_id)
+            .eq('status', 'Pending');
+
+        // 3. Create new lock
+        const { data, error } = await supabase
+            .from('appointments')
+            .insert([{
+                patient_id,
+                doctor_name: normalizedName, // Store normalized name
+                appointment_date,
+                appointment_time: appointment_time.toUpperCase(),
+                status: 'Pending',
+                patient_name: 'Pending Selection', // Placeholder
+                patient_phone: '0000000000' // Placeholder
+            }])
+            .select()
+            .single();
+
+        if (error) throw error;
+        res.json({ success: true, lockId: data.id });
+    } catch (err) {
+        console.error("[Slots] Locking failed:", err.message);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// --- NEW: UNLOCK SLOT ---
+app.post('/api/slots/unlock', async (req, res) => {
+    const { patient_id } = req.body;
+    try {
+        const { error } = await supabase
+            .from('appointments')
+            .delete()
+            .eq('patient_id', patient_id)
+            .eq('status', 'Pending');
+        
+        if (error) throw error;
+        
+        // Log Audit
+        logAudit(req.headers['x-admin-email'] || 'Admin', 'SYSTEM_ALERT_SENT', 'Global Broadcast', { message: message.substring(0, 50) + '...' });
+
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// --- CRON: CLEANUP EXPIRED LOCKS ---
+cron.schedule('*/5 * * * *', async () => {
+    console.log('[Cron] Cleaning up expired slot locks...');
+    const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    try {
+        const { error, count } = await supabase
+            .from('appointments')
+            .delete()
+            .eq('status', 'Pending')
+            .lt('created_at', fiveMinsAgo);
+        
+        if (error) throw error;
+        console.log(`[Cron] Deleted ${count || 0} expired locks.`);
+    } catch (err) {
+        console.error('[Cron] Cleanup failed:', err.message);
+    }
+});
+
 // --- APPOINTMENTS ROUTE: CREATE ---
 app.post('/api/appointments', async (req, res) => {
-    let { patient_id, patient_name, patient_age, patient_phone, department, doctor_name, appointment_date, purpose } = req.body;
+    let { patient_id, patient_name, patient_age, patient_phone, department, doctor_name, appointment_date, appointment_time, purpose } = req.body;
     
     // Normalize & Sanitize inputs
     patient_name = toTitleCase(patient_name);
@@ -590,56 +1501,64 @@ app.post('/api/appointments', async (req, res) => {
     }
 
     try {
-        // Check if patient already has an appointment with this doctor on this specific date
-        const { data: existingApt, error: checkError } = await supabase
+        // --- NEW: Check for existing lock and update instead of insert if it's the same patient ---
+        const normalizedDocName = doctor_name.replace(/^Dr\.?\s*/i, '').trim();
+        
+        const { data: existingLock } = await supabase
             .from('appointments')
             .select('id')
             .eq('patient_id', patient_id)
-            .eq('doctor_name', doctor_name)
-            .eq('appointment_date', appointment_date)
-            .neq('status', 'Cancelled')
-            .limit(1);
+            .eq('status', 'Pending')
+            .maybeSingle();
 
-        if (checkError) throw checkError;
-        if (existingApt && existingApt.length > 0) {
-            return res.status(400).json({ 
-                success: false, 
-                error: `You already have an appointment with ${doctor_name} on ${appointment_date}.` 
-            });
+        let result;
+        if (existingLock) {
+            console.log(`[Booking] Converting lock ${existingLock.id} to Confirmed appointment.`);
+            const { data, error } = await supabase
+                .from('appointments')
+                .update({
+                    patient_name, patient_age, patient_phone, department, doctor_name: normalizedDocName, appointment_date, purpose,
+                    appointment_time: appointment_time.toUpperCase(),
+                    status: 'Confirmed'
+                })
+                .eq('id', existingLock.id)
+                .select()
+                .single();
+            if (error) throw error;
+            result = data;
+        } else {
+            // Check if slot is already taken by someone else
+            const assignedTime = appointment_time || await getNextAvailableSlot(doctor_name, appointment_date);
+            if (assignedTime === "Full" || assignedTime === "Error") {
+                return res.status(400).json({ success: false, error: "Slot unavailable." });
+            }
+
+            const { data, error } = await supabase
+                .from('appointments')
+                .insert([{
+                    patient_id, patient_name, patient_age, patient_phone, department, doctor_name: normalizedDocName, appointment_date, purpose,
+                    appointment_time: assignedTime.toUpperCase(),
+                    status: 'Confirmed'
+                }])
+                .select()
+                .single();
+            if (error) throw error;
+            result = data;
         }
 
-        // --- NEW: Calculate Time Slot ---
-        const assignedTime = await getNextAvailableSlot(doctor_name, appointment_date);
-        if (assignedTime === "Full") {
-            return res.status(400).json({ success: false, error: "Sorry, all slots for this doctor are full on the selected date." });
-        }
-        if (assignedTime === "Error") {
-            return res.status(500).json({ success: false, error: "Internal error calculating available slots." });
-        }
-
-        const { data: newApt, error: insertError } = await supabase
-            .from('appointments')
-            .insert([{
-                patient_id, patient_name, patient_age, patient_phone, department, doctor_name, appointment_date, purpose,
-                appointment_time: assignedTime, // Saving the auto-assigned time
-                status: 'Confirmed' // Explicitly setting initial status
-            }])
-            .select()
-            .single();
-            
-        if (insertError) throw insertError;
+        const newApt = result;
+        const assignedTime = newApt.appointment_time;
 
         // Calculate Token Number by finding this appointment's specific position in the queue
         const { data: queueData, error: queueError } = await supabase
             .from('appointments')
-            .select('id')
+            .select('id, appointment_time, created_at')
             .eq('doctor_name', doctor_name)
             .eq('appointment_date', appointment_date)
-            .neq('status', 'Cancelled')
-            .order('created_at', { ascending: true })
-            .order('id', { ascending: true });
+            .neq('status', 'Cancelled');
 
         if (queueError) throw queueError;
+        sortAppointmentsByTime(queueData);
         const tokenNumber = queueData.findIndex(a => a.id === newApt.id) + 1;
 
         // --- Send Booking Confirmation (fire-and-forget, non-blocking) ---
@@ -651,7 +1570,13 @@ app.post('/api/appointments', async (req, res) => {
                 doctor_name: doctor_name,
                 department: department,
                 tokenNumber: tokenNumber
-            }).catch(() => {});
+            }).then(waRes => {
+                if (!waRes.ok) {
+                    console.error(`[Booking WhatsApp] Failed for ${patient_phone}:`, waRes.error || JSON.stringify(waRes.data || waRes, null, 2));
+                }
+            }).catch(waErr => {
+                console.error(`[Booking WhatsApp] Crash for ${patient_phone}:`, waErr.message);
+            });
         }
 
         // Email confirmation (uses email from patient profile)
@@ -685,6 +1610,55 @@ app.post('/api/appointments', async (req, res) => {
     }
 });
 
+// --- NEW: RESCHEDULE APPOINTMENT ---
+app.put('/api/appointments/:id/reschedule', async (req, res) => {
+    const { id } = req.params;
+    const { appointment_date, appointment_time, purpose, doctor_name } = req.body;
+
+    if (!appointment_date || !appointment_time) {
+        return res.status(400).json({ success: false, error: "Date and time are required for rescheduling." });
+    }
+
+    try {
+        // Update the appointment
+        const { data, error } = await supabase
+            .from('appointments')
+            .update({ 
+                appointment_date, 
+                appointment_time: appointment_time.toUpperCase(), 
+                purpose: purpose || 'Rescheduled Consultation',
+                status: 'Rescheduled'
+            })
+            .eq('id', id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        
+        // Calculate new token number
+        const newApt = data;
+        const normalizedDocName = doctor_name ? doctor_name.replace(/^Dr\.?\s*/i, '').trim() : newApt.doctor_name;
+
+        const { data: queueData, error: queueError } = await supabase
+            .from('appointments')
+            .select('id, appointment_time, created_at')
+            .eq('doctor_name', normalizedDocName)
+            .eq('appointment_date', appointment_date)
+            .neq('status', 'Cancelled');
+
+        let tokenNumber = 0;
+        if (!queueError && queueData) {
+            sortAppointmentsByTime(queueData);
+            tokenNumber = queueData.findIndex(a => a.id === newApt.id) + 1;
+        }
+
+        res.json({ success: true, message: "Appointment rescheduled successfully", tokenNumber });
+    } catch (err) {
+        console.error("[Reschedule Error]", err.message);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
 // --- HELPER: Trigger Next Patient in Queue ---
 async function triggerNextPatient(lastAptId) {
     try {
@@ -698,17 +1672,16 @@ async function triggerNextPatient(lastAptId) {
         if (!lastApt) return;
 
         // 2. Find the NEXT 'Confirmed' appointment for the same doctor/date
-        const { data: nextApt, error } = await supabase
+        const { data: pendingApts, error } = await supabase
             .from('appointments')
-            .select('id, patient_name')
+            .select('id, patient_name, appointment_time, created_at')
             .eq('doctor_name', lastApt.doctor_name)
             .eq('appointment_date', lastApt.appointment_date)
-            .eq('status', 'Confirmed')
-            .order('created_at', { ascending: true })
-            .limit(1)
-            .maybeSingle();
+            .eq('status', 'Confirmed');
 
         if (error) throw error;
+        sortAppointmentsByTime(pendingApts);
+        const nextApt = pendingApts && pendingApts.length > 0 ? pendingApts[0] : null;
 
         if (nextApt) {
             console.log(`[SmartQueue] Auto-starting next patient: ${nextApt.patient_name} (ID: ${nextApt.id})`);
@@ -940,14 +1913,71 @@ app.post('/api/doctor/emergency-postpone', async (req, res) => {
             }
         });
 
-        res.json({ 
-            success: true, 
-            message: `Successfully postponed ${affectedIds.length} appointments to ${finalTargetDateStr}.`,
-            count: affectedIds.length,
-            newDate: finalTargetDateStr
-        });
+        res.json({ success: true, message: `Successfully postponed ${affectedIds.length} appointments.`, count: affectedIds.length });
     } catch (err) {
         console.error("[Emergency] Postpone failed:", err.message);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// --- NEW: PATIENT CANCELLATION STATUS ---
+app.get('/api/patient/:id/cancellation-status', async (req, res) => {
+    const { id } = req.params;
+    try {
+        const today = new Date().toISOString().split('T')[0];
+        const { count, error } = await supabase
+            .from('appointments')
+            .select('id', { count: 'exact', head: true })
+            .eq('patient_id', id)
+            .eq('status', 'Cancelled')
+            .gte('created_at', today + 'T00:00:00Z');
+
+        if (error) throw error;
+        res.json({ success: true, remaining: Math.max(0, 5 - (count || 0)) });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// --- NEW: DELETE APPOINTMENT (Cancellation) ---
+app.delete('/api/appointments/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        // 1. Get appointment details first (to check status and patient_id)
+        const { data: apt, error: fetchErr } = await supabase
+            .from('appointments')
+            .select('patient_id, status, appointment_date')
+            .eq('id', id)
+            .single();
+
+        if (fetchErr || !apt) {
+            return res.status(404).json({ success: false, error: "Appointment not found" });
+        }
+
+        // 2. Perform deletion (or update status to Cancelled)
+        // We use DELETE for now as requested, but usually, we update status.
+        // Let's use UPDATE status='Cancelled' to keep history, but respond as requested.
+        const { error: delErr } = await supabase
+            .from('appointments')
+            .update({ status: 'Cancelled' })
+            .eq('id', id);
+
+        if (delErr) throw delErr;
+
+        // 3. Calculate remaining cancellations for today
+        const today = new Date().toISOString().split('T')[0];
+        const { count: cancelCount, error: countErr } = await supabase
+            .from('appointments')
+            .select('id', { count: 'exact', head: true })
+            .eq('patient_id', apt.patient_id)
+            .eq('status', 'Cancelled')
+            .gte('created_at', today + 'T00:00:00Z');
+
+        const remaining = Math.max(0, 5 - (cancelCount || 0));
+
+        res.json({ success: true, remaining });
+    } catch (err) {
+        console.error("[Cancellation] Failed:", err.message);
         res.status(500).json({ success: false, error: err.message });
     }
 });
@@ -990,6 +2020,7 @@ app.post('/api/medical-records/upload', upload.single('file'), async (req, res) 
             .from('medical_records')
             .insert([{
                 patient_id,
+                family_member_id: req.body.family_member_id || null, // NEW: Link to family member
                 file_name: file.originalname,
                 file_path: filePath,
                 file_type: ext,
@@ -1010,12 +2041,20 @@ app.post('/api/medical-records/upload', upload.single('file'), async (req, res) 
 
 // LIST: GET /api/medical-records/:patientId
 app.get('/api/medical-records/:patientId', async (req, res) => {
+    const { family_member_id } = req.query; // NEW: Optional filter
     try {
-        const { data, error } = await supabase
+        let query = supabase
             .from('medical_records')
             .select('*')
-            .eq('patient_id', req.params.patientId)
-            .order('uploaded_at', { ascending: false });
+            .eq('patient_id', req.params.patientId);
+        
+        if (family_member_id && family_member_id !== 'self') {
+            query = query.eq('family_member_id', family_member_id);
+        } else {
+            query = query.is('family_member_id', null);
+        }
+
+        const { data, error } = await query.order('uploaded_at', { ascending: false });
 
         if (error) throw error;
         res.json({ success: true, data: data || [] });
@@ -1237,6 +2276,39 @@ app.get('/api/medicine/search', async (req, res) => {
 // =====================================================
 
 
+// --- HELPER: Auto-Complete Past Appointments ---
+function autoCompletePastAppointments(appointments) {
+    if (!appointments || appointments.length === 0) return appointments;
+    const now = new Date();
+    const idsToComplete = [];
+    
+    appointments.forEach(apt => {
+        if (['Confirmed', 'Rescheduled', 'In Progress'].includes(apt.status)) {
+            if (apt.appointment_date && apt.appointment_time) {
+                const aptDate = new Date(`${apt.appointment_date} ${apt.appointment_time}`);
+                if (!isNaN(aptDate)) {
+                    // Consider it past if it's 1 hour after the appointment time
+                    aptDate.setHours(aptDate.getHours() + 1);
+                    if (now > aptDate) {
+                        apt.status = 'Completed';
+                        idsToComplete.push(apt.id);
+                    }
+                }
+            }
+        }
+    });
+
+    if (idsToComplete.length > 0) {
+        supabase.from('appointments')
+            .update({ status: 'Completed' })
+            .in('id', idsToComplete)
+            .then(() => console.log(`[Auto-Complete] Marked ${idsToComplete.length} appointments as Completed.`))
+            .catch(err => console.error("[Auto-Complete] Error:", err.message));
+    }
+    
+    return appointments;
+}
+
 app.get('/api/appointments/:userId', async (req, res) => {
     try {
         const { data, error } = await supabase
@@ -1246,7 +2318,8 @@ app.get('/api/appointments/:userId', async (req, res) => {
             .order('created_at', { ascending: false });
             
         if (error) throw error;
-        res.json({ success: true, data });
+        const processedData = autoCompletePastAppointments(data);
+        res.json({ success: true, data: processedData });
     } catch (err) {
         res.status(400).json({ success: false, error: err.message });
     }
@@ -1367,34 +2440,36 @@ app.get('/api/doctor-appointments/today', async (req, res) => {
                 .from('appointments')
                 .select('*')
                 .eq('appointment_date', formattedDate)
-                .ilike('doctor_name', `%${normalizedName}%`)
-                .order('created_at', { ascending: true });
+                .ilike('doctor_name', `%${normalizedName}%`);
 
             if (result.error) throw result.error;
             data = result.data || [];
+            sortAppointmentsByTime(data);
 
             if (!data || !data.length) {
                 // Fallback: show all appointments for the date if no doctor-specific matches exist
                 const fallbackResult = await supabase
                     .from('appointments')
                     .select('*')
-                    .eq('appointment_date', formattedDate)
-                    .order('created_at', { ascending: true });
+                    .eq('appointment_date', formattedDate);
                 if (fallbackResult.error) throw fallbackResult.error;
-                data = fallbackResult.data;
-                return res.json({ success: true, data, fallback: true, date: formattedDate });
+                data = fallbackResult.data || [];
+                sortAppointmentsByTime(data);
+                const processedData = autoCompletePastAppointments(data);
+                return res.json({ success: true, data: processedData, fallback: true, date: formattedDate });
             }
         } else {
             const result = await supabase
                 .from('appointments')
                 .select('*')
-                .eq('appointment_date', formattedDate)
-                .order('created_at', { ascending: true });
+                .eq('appointment_date', formattedDate);
             if (result.error) throw result.error;
-            data = result.data;
+            data = result.data || [];
+            sortAppointmentsByTime(data);
         }
 
-        res.json({ success: true, data, date: formattedDate });
+        const processedData = autoCompletePastAppointments(data);
+        res.json({ success: true, data: processedData, date: formattedDate });
     } catch (err) {
         res.status(400).json({ success: false, error: err.message });
     }
@@ -1465,40 +2540,58 @@ app.get('/api/queue/:userId', async (req, res) => {
                 .select('*')
                 .eq('doctor_name', nextApt.doctor_name)
                 .eq('appointment_date', nextApt.appointment_date)
-                .neq('status', 'Cancelled')
-                .order('created_at', { ascending: true })
-                .order('id', { ascending: true }); // added secondary sort for stability
+                .neq('status', 'Cancelled');
             
             if (docError) throw docError;
+            sortAppointmentsByTime(docApts);
+
+            // Get doctor's shift start time
+            const { data: docData } = await supabase
+                .from('doctor_profiles')
+                .select('start_time')
+                .ilike('full_name', `%${nextApt.doctor_name.replace(/^Dr\.?\s*/i, '').trim()}%`)
+                .maybeSingle();
 
             let tokenNumber = 0;
+            let currentSeeingToken = 0;
             let peopleAhead = 0;
-            let found = false;
 
             for(let i = 0; i < docApts.length; i++) {
+                const currentToken = i + 1;
                 if (docApts[i].id === nextApt.id) {
-                    tokenNumber = i + 1;
-                    found = true;
-                    break;
+                    tokenNumber = currentToken;
                 }
-                // Only count those who are not completed as being "ahead" in the wait sense
-                if (docApts[i].status !== 'Completed') {
+                
+                if (docApts[i].status === 'In Progress') {
+                    currentSeeingToken = currentToken;
+                }
+
+                // People ahead are those with earlier token numbers who are NOT completed
+                if (docApts[i].id !== nextApt.id && docApts[i].status !== 'Completed' && (tokenNumber === 0 || i < tokenNumber - 1)) {
                     peopleAhead++;
                 }
             }
 
-            const waitTime = peopleAhead * 12; // assume 12 mins per patient in front
-            
+            // If no one is explicitly "In Progress", assume the first non-completed patient is being seen
+            if (currentSeeingToken === 0 && docApts.length > 0) {
+                const firstActive = docApts.findIndex(a => a.status !== 'Completed' && a.status !== 'Cancelled');
+                if (firstActive !== -1) currentSeeingToken = firstActive + 1;
+            }
+
             res.json({ 
                 success: true, 
-                tokenNumber: tokenNumber, 
-                peopleAhead: peopleAhead,
+                tokenNumber, 
+                currentSeeingToken,
+                peopleAhead,
                 doctor: nextApt.doctor_name,
-                waitTime: waitTime,
+                doctorStartTime: docData?.start_time || "09:00 AM",
+                appointmentTime: nextApt.appointment_time,
+                appointmentDate: nextApt.appointment_date,
+                waitTime: peopleAhead * 12,
                 status: nextApt.status || 'Confirmed'
             });
         } else {
-            res.json({ success: true, tokenNumber: 0, peopleAhead: 0, waitTime: 0, doctor: null, status: 'No appointment' });
+            res.json({ success: true, tokenNumber: 0, currentSeeingToken: 0, peopleAhead: 0, waitTime: 0, doctor: null, status: 'No appointment' });
         }
     } catch (err) {
         res.status(400).json({ success: false, error: err.message });
@@ -1527,11 +2620,10 @@ app.get('/api/appointment-queue/:appointmentId', async (req, res) => {
             .select('*')
             .eq('doctor_name', apt.doctor_name)
             .eq('appointment_date', apt.appointment_date)
-            .neq('status', 'Cancelled')
-            .order('created_at', { ascending: true })
-            .order('id', { ascending: true }); // added secondary sort for stability
+            .neq('status', 'Cancelled');
         
         if (docError) throw docError;
+        sortAppointmentsByTime(docApts);
 
         let tokenNumber = 0;
         let peopleAhead = 0;
@@ -1566,20 +2658,23 @@ cron.schedule('45 0 * * *', async () => {
 
     console.log("Running Daily Appointment Reminder Job (Email + WhatsApp)...");
     try {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        
         const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-        let dd = tomorrow.getDate();
-        if(dd < 10) dd = '0' + dd;
-        const formattedDate = `${monthNames[tomorrow.getMonth()]} ${dd}, ${tomorrow.getFullYear()}`;
         
-        console.log(`Checking appointments for: ${formattedDate}`);
+        const targetDates = [];
+        for (let i = 0; i <= 5; i++) {
+            const d = new Date();
+            d.setDate(d.getDate() + i);
+            let dd = d.getDate();
+            if (dd < 10) dd = '0' + dd;
+            targetDates.push(`${monthNames[d.getMonth()]} ${dd}, ${d.getFullYear()}`);
+        }
+        
+        console.log(`Checking appointments for: ${targetDates.join(', ')}`);
 
         const { data: appointments, error } = await supabase
             .from('appointments')
             .select('*')
-            .eq('appointment_date', formattedDate);
+            .in('appointment_date', targetDates);
 
         if (error) throw error;
 
@@ -1605,7 +2700,7 @@ cron.schedule('45 0 * * *', async () => {
             const patientPhone = profile.phone || apt.patient_phone || null;
 
             const emailBody = `Hello ${apt.patient_name},\n\nThis is a friendly reminder that you have an appointment with ${apt.doctor_name} for ${apt.department} on ${apt.appointment_date}.\n\nPlease arrive on time!\n\nRegards,\nDocSlot Team`;
-            const waBody = `*DocSlot Reminder* \uD83C\uDFE5\n\nHello *${apt.patient_name}*!\n\nYou have an appointment with *${apt.doctor_name}* (${apt.department}) on *${apt.appointment_date}*.\n\nPlease arrive on time! \uD83D\uDE4F\n\n_\u2014 DocSlot Team_`;
+            const aptDetails = { patient_name: apt.patient_name, date: apt.appointment_date, doctor_name: apt.doctor_name, department: apt.department, tokenNumber: "N/A" };
 
             // --- Email ---
             if (patientEmail) {
@@ -1622,9 +2717,9 @@ cron.schedule('45 0 * * *', async () => {
                 }
             }
 
-            // --- WhatsApp (Twilio) ---
+            // --- WhatsApp (Meta) ---
             if (patientPhone) {
-                await sendWhatsAppReminder(patientPhone, waBody);
+                await sendWhatsAppReminder(patientPhone, aptDetails);
             }
         }
     } catch (err) {
@@ -1635,17 +2730,21 @@ cron.schedule('45 0 * * *', async () => {
 // --- TEST ROUTE: TRIGGER CRON MANUALLY (Email + WhatsApp) ---
 app.get('/api/test-reminder', async (req, res) => {
     try {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
         const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-        let dd = tomorrow.getDate();
-        if(dd < 10) dd = '0' + dd;
-        const formattedDate = `${monthNames[tomorrow.getMonth()]} ${dd}, ${tomorrow.getFullYear()}`;
+        
+        const targetDates = [];
+        for (let i = 0; i <= 5; i++) {
+            const d = new Date();
+            d.setDate(d.getDate() + i);
+            let dd = d.getDate();
+            if (dd < 10) dd = '0' + dd;
+            targetDates.push(`${monthNames[d.getMonth()]} ${dd}, ${d.getFullYear()}`);
+        }
         
         const { data: appointments, error } = await supabase
             .from('appointments')
             .select('*')
-            .eq('appointment_date', formattedDate);
+            .in('appointment_date', targetDates);
 
         if (error) throw error;
 
@@ -1670,7 +2769,7 @@ app.get('/api/test-reminder', async (req, res) => {
             const patientPhone = profile.phone || apt.patient_phone || null;
 
             const emailBody = `Hello ${apt.patient_name},\n\nThis is a friendly reminder that you have an appointment with ${apt.doctor_name} for ${apt.department} on ${apt.appointment_date}.\n\nPlease arrive on time!\n\nRegards,\nDocSlot Team`;
-            const waBody = `*DocSlot Reminder* \uD83C\uDFE5\n\nHello *${apt.patient_name}*!\n\nYou have an appointment with *${apt.doctor_name}* (${apt.department}) on *${apt.appointment_date}*.\n\nPlease arrive on time! \uD83D\uDE4F\n\n_\u2014 DocSlot Team_`;
+            const aptDetails = { patient_name: apt.patient_name, date: apt.appointment_date, doctor_name: apt.doctor_name, department: apt.department, tokenNumber: "N/A" };
 
             if (patientEmail) {
                 try {
@@ -1687,18 +2786,18 @@ app.get('/api/test-reminder', async (req, res) => {
             }
 
             if (patientPhone) {
-                const sent = await sendWhatsAppReminder(patientPhone, waBody);
+                const sent = await sendWhatsAppReminder(patientPhone, aptDetails);
                 if (sent) whatsappSent++;
             }
         }
             
         res.json({
             success: true,
-            message: `Reminder job executed for ${formattedDate}.`,
+            message: `Reminder job executed for ${targetDates.length} days.`,
             emailsSent,
             whatsappSent,
             totalAppointments: appointments.length,
-            twilioEnabled: !!twilioClient
+            metaWaEnabled: !!process.env.META_WA_ACCESS_TOKEN
         });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -1805,41 +2904,8 @@ app.get('/api/vitals/:patientId', async (req, res) => {
     }
 });
 
-// =====================================================
-// --- DOCTOR REVIEWS ROUTES ---
-// =====================================================
-app.post('/api/reviews', async (req, res) => {
-    const { patient_id, doctor_name, appointment_id, rating, comment } = req.body;
-    try {
-        const { data, error } = await supabase
-            .from('reviews')
-            .insert([{ patient_id, doctor_name, appointment_id, rating, comment }])
-            .select()
-            .single();
-            
-        if (error) throw error;
-        res.json({ success: true, data });
-    } catch (err) {
-        res.status(400).json({ success: false, error: err.message });
-    }
-});
+// Duplicate reviews routes removed (consolidated at line 625)
 
-
-app.get('/api/doctor-reviews/:doctorName', async (req, res) => {
-    const name = req.params.doctorName.replace(/^Dr\.?\s*/i, '').trim();
-    try {
-        const { data, error } = await supabase
-            .from('reviews')
-            .select('*')
-            .ilike('doctor_name', `%${name}%`)
-            .order('created_at', { ascending: false });
-            
-        if (error) throw error;
-        res.json({ success: true, data: data || [] });
-    } catch (err) {
-        res.status(400).json({ success: false, error: err.message });
-    }
-});
 
 
 // --- SMART QUEUE AUTOMATION: AUTO 'IN PROGRESS' & AUTO 'CHECK-OUT' ---
@@ -1887,6 +2953,157 @@ app.use((err, req, res, next) => {
         res.status(err.status || 500).json({ success: false, error: err.message || "Internal Server Error" });
     } else {
         next();
+    }
+});
+
+// =====================================================
+// --- AI LAB ANALYST: Gemini Vision Analysis ---
+// =====================================================
+app.post('/api/ai/analyze-report', async (req, res) => {
+    const { recordId } = req.body;
+    if (!recordId) return res.status(400).json({ success: false, error: "Record ID required" });
+
+    try {
+        // 1. Get file path from DB
+        const { data: record, error: findErr } = await supabase
+            .from('medical_records')
+            .select('file_path, file_name, file_type')
+            .eq('id', recordId)
+            .single();
+
+        if (findErr || !record) return res.status(404).json({ success: false, error: 'Record not found.' });
+
+        // 2. Download file from Supabase Storage
+        const { data: fileData, error: downloadErr } = await supabase.storage
+            .from('medical-records')
+            .download(record.file_path);
+
+        if (downloadErr) throw downloadErr;
+
+        // 3. Convert to Base64 for Gemini
+        const buffer = Buffer.from(await fileData.arrayBuffer());
+        const base64Data = buffer.toString('base64');
+
+        // 4. Determine MIME type
+        let mimeType = 'image/jpeg';
+        if (record.file_type === 'pdf') mimeType = 'application/pdf';
+        else if (record.file_type === 'png') mimeType = 'image/png';
+
+        // 5. Call Gemini
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        const prompt = `
+            You are a professional Medical Lab Analyst. Analyze this lab report/document and provide a clear, simple explanation.
+            Include:
+            1. **Summary**: A high-level overview of what this report is (e.g., Blood Test, Radiology, etc).
+            2. **Key Findings**: Any values that are out of range or important metrics.
+            3. **Simple Terms**: Explain medical jargon in plain, reassuring English.
+            4. **Actionable Advice**: Suggest what the user should discuss with their doctor.
+            5. **Disclaimer**: "This is an AI summary for informational purposes. Always consult your doctor for a formal diagnosis."
+            
+            Keep the tone professional and empathetic. Use markdown formatting with bold headers.
+        `;
+
+        const result = await model.generateContent([
+            prompt,
+            {
+                inlineData: {
+                    data: base64Data,
+                    mimeType: mimeType
+                }
+            }
+        ]);
+
+        const responseText = result.response.text();
+        res.json({ success: true, analysis: responseText });
+
+    } catch (err) {
+        console.error("[AI Analysis ERROR]", err);
+        res.status(500).json({ success: false, error: err.message || "AI Analysis failed" });
+    }
+});
+
+// =====================================================
+// --- FAMILY MANAGEMENT ROUTES ---
+// =====================================================
+app.post('/api/family-members', async (req, res) => {
+    const { primary_user_id, full_name, relationship, age, gender, blood_group } = req.body;
+    try {
+        const { data, error } = await supabase
+            .from('family_members')
+            .insert([{ primary_user_id, full_name, relationship, age, gender, blood_group }])
+            .select()
+            .single();
+        
+        if (error) throw error;
+        res.json({ success: true, data });
+    } catch (err) {
+        res.status(400).json({ success: false, error: err.message });
+    }
+});
+
+app.get('/api/family-members/:userId', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('family_members')
+            .select('*')
+            .eq('primary_user_id', req.params.userId);
+        
+        if (error) throw error;
+        res.json({ success: true, data: data || [] });
+    } catch (err) {
+        res.status(400).json({ success: false, error: err.message });
+    }
+});
+
+// Update family member details
+app.patch('/api/family-members/:id', async (req, res) => {
+    const { full_name, relationship, age, gender, blood_group } = req.body;
+    try {
+        const { data, error } = await supabase
+            .from('family_members')
+            .update({ full_name, relationship, age, gender, blood_group })
+            .eq('id', req.params.id)
+            .select()
+            .single();
+        
+        if (error) throw error;
+        res.json({ success: true, data });
+    } catch (err) {
+        console.error("[Family Update ERROR]", err);
+        res.status(400).json({ success: false, error: err.message });
+    }
+});
+
+// Upload family member avatar
+app.post('/api/family-members/:id/avatar', uploadAvatar.single('avatar'), async (req, res) => {
+    if (!req.file) return res.status(400).json({ success: false, error: 'No image uploaded' });
+    const memberId = req.params.id;
+
+    try {
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        const imagePart = {
+            inlineData: {
+                data: req.file.buffer.toString("base64"),
+                mimeType: req.file.mimetype
+            }
+        };
+        const prompt = "Analyze this image. Does it clearly contain a real human face? Reply with EXACTLY the word YES or NO. No other text.";
+        const aiResult = await model.generateContent([prompt, imagePart]);
+        if (!aiResult.response.text().toUpperCase().includes("YES")) {
+            return res.status(400).json({ success: false, error: "AI Verification Failed: Image must contain a human face." });
+        }
+
+        const fileExt = req.file.originalname.split('.').pop();
+        const fileName = `fam-${memberId}-${Date.now()}.${fileExt}`;
+        const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, req.file.buffer, { contentType: req.file.mimetype });
+        if (uploadError) throw uploadError;
+        const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(fileName);
+        const { error: dbError } = await supabase.from('family_members').update({ avatar_url: publicUrl }).eq('id', memberId);
+        if (dbError) throw dbError;
+        res.json({ success: true, avatarUrl: publicUrl });
+    } catch (err) {
+        console.error("[Family Avatar ERROR]", err);
+        res.status(500).json({ success: false, error: err.message });
     }
 });
 

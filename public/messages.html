@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages | DocSlot Patient Portal</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            height: 100vh; width: 100vw;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-darker-mint);
+            overflow: hidden;
+        }
+
+        .messages-layout {
+            flex: 1;
+            display: flex;
+            padding: 0 5% 30px;
+            gap: 20px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        /* --- CONTACTS SIDEBAR --- */
+        .contacts-panel {
+            flex: 0 0 320px;
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid var(--border-soft);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 15px 35px rgba(22, 103, 194, 0.05);
+        }
+
+        .panel-header { padding: 25px 20px; }
+        .panel-header h2 {
+            font-family: 'Outfit', sans-serif; font-size: 22px;
+            color: var(--text-main); margin-bottom: 15px;
+        }
+
+        .search-box {
+            background: white; padding: 12px 16px;
+            border-radius: 14px; display: flex; align-items: center;
+            gap: 10px; border: 1px solid var(--border-soft);
+        }
+        .search-box input { border: none; outline: none; width: 100%; font-family: inherit; font-size: 14px; color: var(--text-main); }
+
+        .contacts-list { flex: 1; overflow-y: auto; padding: 0 10px 10px; }
+        .contacts-list::-webkit-scrollbar { width: 5px; }
+        .contacts-list::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.05); border-radius: 10px; }
+
+        .contact-item {
+            padding: 12px 15px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+        }
+        .contact-item:hover { background: rgba(255,255,255,0.6); }
+        .contact-item.active { background: white; border-color: var(--border-soft); box-shadow: 0 8px 20px rgba(22, 103, 194, 0.06); }
+
+        .contact-avatar { width: 48px; height: 48px; border-radius: 14px; position: relative; flex-shrink: 0; }
+        .contact-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+        .status-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; position: absolute; bottom: -2px; right: -2px; }
+        .status-online { background: #10b981; }
+        .status-offline { background: #cbd5e0; }
+
+        .contact-info { flex: 1; }
+        .contact-info h4 { font-size: 15px; margin-bottom: 2px; color: var(--text-main); font-weight: 700; }
+        .contact-info p { font-size: 12px; color: var(--text-soft); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+
+        /* --- CHAT PANEL --- */
+        .chat-panel {
+            flex: 1;
+            background: white;
+            border-radius: 24px;
+            border: 1px solid var(--border-soft);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.02);
+        }
+
+        .chat-header { padding: 18px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-soft); background: rgba(255,255,255,0.8); }
+        .chat-user-info { display: flex; align-items: center; gap: 15px; }
+        .chat-user-info h3 { font-family: 'Outfit', sans-serif; font-size: 18px; margin: 0; color: var(--text-main); }
+        .chat-user-info p { font-size: 12px; margin: 2px 0 0; font-weight: 700; }
+
+        .chat-messages {
+            flex: 1; overflow-y: auto; padding: 25px 30px;
+            display: flex; flex-direction: column; gap: 12px;
+            background: #FAFDFF;
+        }
+        .chat-messages::-webkit-scrollbar { width: 6px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.05); border-radius: 10px; }
+
+        .msg-bubble { 
+            max-width: 65%; padding: 12px 18px; border-radius: 20px; 
+            font-size: 14px; line-height: 1.5; position: relative;
+            animation: msgFadeIn 0.3s ease-out;
+        }
+        @keyframes msgFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .msg-received { align-self: flex-start; background: white; color: var(--text-main); border-bottom-left-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid var(--border-soft); }
+        .msg-sent { align-self: flex-end; background: var(--teal-primary); color: white; border-bottom-right-radius: 4px; box-shadow: 0 4px 15px rgba(22, 103, 194, 0.2); }
+
+        .msg-time { font-size: 10px; opacity: 0.5; margin-top: 5px; display: block; }
+        .msg-sent .msg-time { text-align: right; color: rgba(255,255,255,0.8); }
+
+        .chat-input-area { padding: 20px 30px; background: white; border-top: 1px solid var(--border-soft); display: flex; align-items: center; gap: 12px; }
+        .input-wrapper { flex: 1; background: #F3F8FF; padding: 12px 20px; border-radius: 16px; display: flex; align-items: center; gap: 12px; border: 1px solid transparent; transition: 0.3s; }
+        .input-wrapper:focus-within { background: white; border-color: var(--teal-primary); box-shadow: 0 0 0 4px rgba(22, 103, 194, 0.05); }
+        .input-wrapper input { background: transparent; border: none; outline: none; width: 100%; font-family: inherit; font-size: 15px; color: var(--text-main); }
+
+        .btn-send { width: 48px; height: 48px; background: var(--teal-primary); color: white; border: none; border-radius: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .btn-send:hover { transform: scale(1.05) translateY(-2px); box-shadow: 0 8px 20px rgba(22, 103, 194, 0.25); }
+        .btn-send:active { transform: scale(0.95); }
+
+        /* --- TYPING INDICATOR --- */
+        .typing-indicator {
+            display: flex; gap: 4px; padding: 12px 18px; background: white; border-radius: 20px;
+            width: fit-content; align-self: flex-start; margin-bottom: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid var(--border-soft);
+            animation: msgFadeIn 0.3s ease-out;
+        }
+        .typing-dot {
+            width: 6px; height: 6px; background: #cbd5e0; border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+        .system-avatar-icon { width: 100%; height: 100%; background: var(--teal-primary); display: flex; align-items: center; justify-content: center; border-radius: 14px; color: white; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo-brand" onclick="window.location.href='index.html'" style="cursor: pointer;">
+            <div class="logo-diamond"><svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+            <span class="logo-text">DocSlot</span>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="myappointment.html">Dashboard</a>
+            <a href="#" class="active">Messages</a>
+        </nav>
+    </header>
+
+    <main class="messages-layout">
+        <aside class="contacts-panel">
+            <div class="panel-header">
+                <h2>Messages</h2>
+                <div class="search-box">
+                    <i data-lucide="search" style="width:18px; color:#5A7DAF;"></i>
+                    <input type="text" id="contactSearch" placeholder="Search doctors...">
+                </div>
+            </div>
+            <div class="contacts-list" id="contactsList">
+                <div class="contact-item" id="systemContact" data-doctor-name="DocSlot System" data-avatar-src="SYSTEM" data-status="Official">
+                    <div class="contact-avatar">
+                        <div class="system-avatar-icon">
+                            <i data-lucide="shield-check" style="width:24px; height:24px;"></i>
+                        </div>
+                        <span class="status-dot status-online"></span>
+                    </div>
+                    <div class="contact-info"><h4>DocSlot System</h4><p id="system-last-msg">No alerts yet.</p></div>
+                </div>
+
+                <div class="contact-item active" data-doctor-name="Dr. Anand Misra" data-avatar-src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=100" data-status="Online">
+                    <div class="contact-avatar"><img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=100" alt="Dr. Anand"><span class="status-dot status-online"></span></div>
+                    <div class="contact-info"><h4>Dr. Anand Misra</h4><p>Your reports look normal, Anand.</p></div>
+                </div>
+                <div class="contact-item" data-doctor-name="Dr. Marcus Chen" data-avatar-src="https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=100" data-status="Offline">
+                    <div class="contact-avatar"><img src="https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=100" alt="Dr. Marcus"><span class="status-dot status-offline"></span></div>
+                    <div class="contact-info"><h4>Dr. Marcus Chen</h4><p>Sent you the prescription.</p></div>
+                </div>
+                <div class="contact-item" data-doctor-name="Dr. Saloni Suchakx" data-avatar-src="https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&q=80&w=100" data-status="Online">
+                    <div class="contact-avatar"><img src="https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&q=80&w=100" alt="Dr. Saloni"><span class="status-dot status-online"></span></div>
+                    <div class="contact-info"><h4>Dr. Saloni Suchakx</h4><p>Please book a follow-up.</p></div>
+                </div>
+                <div class="contact-item" data-doctor-name="Dr. Priya Sharma" data-avatar-src="https://images.unsplash.com/photo-1582759714080-55963952794c?auto=format&fit=crop&q=80&w=100" data-status="Offline">
+                    <div class="contact-avatar"><img src="https://images.unsplash.com/photo-1582759714080-55963952794c?auto=format&fit=crop&q=80&w=100" alt="Dr. Priya"><span class="status-dot status-offline"></span></div>
+                    <div class="contact-info"><h4>Dr. Priya Sharma</h4><p>Your next appointment is...</p></div>
+                </div>
+            </div>
+        </aside>
+
+        <section class="chat-panel">
+            <div class="chat-header">
+                <div class="chat-user-info">
+                    <img id="chat-doc-avatar" src="" alt="Doctor" style="width:42px; height:42px; border-radius:12px; object-fit:cover; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+                    <div>
+                        <h3 id="chat-doc-name">Dr. Anand Misra</h3>
+                        <p id="chat-doc-status" style="color: #10b981;">Online</p>
+                    </div>
+                </div>
+            </div>
+            <div class="chat-messages" id="chatContainer">
+                <!-- Messages will be loaded here dynamically -->
+            </div>
+            <div class="chat-input-area">
+                <div class="input-wrapper"><input type="text" id="messageInput" placeholder="Type your message here..."></div>
+                <button class="btn-send" id="sendMessageBtn" title="Send Message"><i data-lucide="send" style="width:20px;"></i></button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendMessageBtn = document.getElementById('sendMessageBtn');
+        const chatDocAvatar = document.getElementById('chat-doc-avatar');
+        const chatDocName = document.getElementById('chat-doc-name');
+        const chatDocStatus = document.getElementById('chat-doc-status');
+        const contactsList = document.querySelector('.contacts-list');
+        const contactSearch = document.getElementById('contactSearch');
+
+        // Dummy messages for different doctors
+        const doctorMessages = {
+            "Dr. Anand Misra": [
+                { sender: 'received', text: "Hello! I've reviewed your latest blood work results.", time: "10:30 AM" },
+                { sender: 'received', text: "Everything looks stable. We can reduce the dosage starting next week.", time: "10:31 AM" },
+                { sender: 'sent', text: "Thank you, Doctor. Do I need to schedule a follow-up visit for that?", time: "10:35 AM" }
+            ],
+            "Dr. Marcus Chen": [
+                { sender: 'received', text: "Hi! Your MRI results are in. They look good.", time: "Yesterday 03:00 PM" },
+                { sender: 'sent', text: "That's great news! When can I pick up the report?", time: "Yesterday 03:05 PM" },
+                { sender: 'received', text: "I've sent it to your medical vault. You can access it there.", time: "Yesterday 03:10 PM" }
+            ],
+            "Dr. Saloni Suchakx": [
+                { sender: 'received', text: "Good morning! Just checking in on your recovery.", time: "09:00 AM" },
+                { sender: 'sent', text: "Feeling much better, thank you! Still a bit sore.", time: "09:05 AM" },
+                { sender: 'received', text: "That's normal. Keep up with the exercises. Let's schedule a follow-up next week.", time: "09:10 AM" }
+            ],
+            "Dr. Priya Sharma": [
+                { sender: 'received', text: "Hello. Your test results indicate a minor vitamin deficiency.", time: "Monday 11:00 AM" },
+                { sender: 'sent', text: "Oh, really? What should I do?", time: "Monday 11:05 AM" },
+                { sender: 'received', text: "I'll send you a prescription for supplements. Please take them daily.", time: "Monday 11:10 AM" }
+            ]
+        };
+
+        const genericReplies = [
+            "Thank you for the update. I am reviewing your charts right now.",
+            "I understand. Please continue the prescribed medication and let me know if symptoms persist.",
+            "That's good to hear. We should still schedule a quick check-up next month.",
+            "I've received your message. I'll get back to you shortly after checking your latest lab results.",
+            "Please make sure to stay hydrated and get plenty of rest.",
+            "Is there any specific pain or discomfort you are feeling right now?"
+        ];
+
+        function renderMessages(doctorName) {
+            chatContainer.innerHTML = '';
+            const messages = doctorMessages[doctorName] || [];
+            
+            if (messages.length === 0) {
+                chatContainer.innerHTML = `<div style="margin: auto; color: var(--text-soft); font-size: 13px;">No previous messages with ${doctorName}</div>`;
+            } else {
+                messages.forEach(msg => {
+                    const msgElement = document.createElement('div');
+                    msgElement.className = `msg-bubble msg-${msg.sender}`;
+                    msgElement.innerHTML = `${msg.text}<span class="msg-time">${msg.time}</span>`;
+                    chatContainer.appendChild(msgElement);
+                });
+            }
+            
+            // Smooth scroll to bottom
+            setTimeout(() => {
+                chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+            }, 100);
+        }
+
+        function switchDoctor(contactItem) {
+            // Update active class
+            document.querySelectorAll('.contact-item').forEach(item => item.classList.remove('active'));
+            contactItem.classList.add('active');
+            
+            // Destructure data
+            const { doctorName, avatarSrc, status } = contactItem.dataset;
+
+            console.log(`Switching to: ${doctorName}`);
+
+            // Update chat header
+            if (avatarSrc === 'SYSTEM') {
+                chatDocAvatar.src = "https://ui-avatars.com/api/?name=DocSlot&background=1667C2&color=fff";
+            } else {
+                chatDocAvatar.src = avatarSrc;
+            }
+            chatDocName.innerText = doctorName;
+            chatDocStatus.innerText = status;
+            chatDocStatus.style.color = status === 'Online' ? '#10b981' : '#94a3b8';
+            if (status === 'Official') chatDocStatus.style.color = 'var(--brand-blue)';
+
+            // Render messages for the selected doctor
+            if (doctorName === "DocSlot System") {
+                fetchSystemAlerts();
+            } else {
+                renderMessages(doctorName);
+            }
+        }
+
+        async function fetchSystemAlerts() {
+            chatContainer.innerHTML = '<div style="margin:auto;"><p>Loading announcements...</p></div>';
+            try {
+                const res = await fetch('/api/system-alerts');
+                const data = await res.json();
+                if (data.success && data.alerts) {
+                    chatContainer.innerHTML = '';
+                    data.alerts.forEach(alert => {
+                        const msgElement = document.createElement('div');
+                        msgElement.className = `msg-bubble msg-received`;
+                        const time = new Date(alert.created_at).toLocaleString();
+                        msgElement.innerHTML = `<strong style="display:block; margin-bottom:5px; color:var(--brand-blue); font-size:10px;">SYSTEM BROADCAST</strong>${alert.message}<span class="msg-time">${time}</span>`;
+                        chatContainer.appendChild(msgElement);
+                    });
+                    if (data.alerts[0]) document.getElementById('system-last-msg').innerText = data.alerts[0].message;
+                }
+            } catch (e) { chatContainer.innerHTML = '<p>Failed to load alerts.</p>'; }
+        }
+        
+        // Search Filtering
+        contactSearch.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            document.querySelectorAll('.contact-item').forEach(item => {
+                const name = item.dataset.doctorName.toLowerCase();
+                item.style.display = name.includes(query) ? 'flex' : 'none';
+            });
+        });
+
+        // Event listener for contact items
+        document.querySelectorAll('.contact-item').forEach(item => {
+            item.addEventListener('click', () => switchDoctor(item));
+        });
+
+        // Initial load: Render messages for the active doctor
+        const initialActiveContact = document.querySelector('.contact-item.active');
+        if (initialActiveContact) {
+            switchDoctor(initialActiveContact);
+        }
+
+        // Load initial system preview
+        (async function() {
+            try {
+                const res = await fetch('/api/system-alerts');
+                const data = await res.json();
+                if (data.success && data.alerts?.[0]) 
+                    document.getElementById('system-last-msg').innerText = data.alerts[0].message;
+            } catch(e) {}
+        })();
+
+        // Send message functionality (dummy)
+        sendMessageBtn.addEventListener('click', () => {
+            sendCurrentMessage();
+        });
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendCurrentMessage();
+            }
+        });
+
+        function sendCurrentMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            const msgElement = document.createElement('div');
+            msgElement.className = `msg-bubble msg-sent`;
+            const now = new Date();
+            const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            msgElement.innerHTML = `${text}<span class="msg-time">${time}</span>`;
+            
+            chatContainer.appendChild(msgElement);
+            messageInput.value = '';
+            chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+
+            // Trigger Chatbot Reply
+            simulateBotReply(text);
+        }
+
+        function simulateBotReply(userText) {
+            // Create and show typing indicator
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+            
+            chatContainer.appendChild(typingDiv);
+            chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+
+            // Simulated delay for realism (2 seconds)
+            setTimeout(() => {
+                document.getElementById('typingIndicator')?.remove();
+                
+                const lowerText = userText.toLowerCase();
+                let replyText = "";
+
+                if (lowerText.includes("hi") || lowerText.includes("hello") || lowerText.includes("hey")) {
+                    replyText = "Hello! I hope you're doing well. How can I assist you with your health concerns today?";
+                } else if (lowerText.includes("report") || lowerText.includes("result") || lowerText.includes("lab")) {
+                    replyText = "I've reviewed your latest reports. Most values look stable, but I'd like to discuss the specific markers in your next follow-up.";
+                } else if (lowerText.includes("appointment") || lowerText.includes("schedule") || lowerText.includes("book")) {
+                    replyText = "You can manage your appointments directly through the Dashboard. Do you need help finding an open slot?";
+                } else if (lowerText.includes("prescription") || lowerText.includes("medicine") || lowerText.includes("pill") || lowerText.includes("dosage")) {
+                    replyText = "It's important to stick to the prescribed schedule. If you're having any side effects, please let me know right away.";
+                } else if (lowerText.includes("pain") || lowerText.includes("hurt") || lowerText.includes("fever") || lowerText.includes("symptom")) {
+                    replyText = "I'm sorry to hear you're feeling unwell. Please keep track of your symptoms and let me know if they persist or worsen.";
+                } else if (lowerText.includes("thanks") || lowerText.includes("thank you")) {
+                    replyText = "You're very welcome! Stay healthy.";
+                } else {
+                    replyText = genericReplies[Math.floor(Math.random() * genericReplies.length)];
+                }
+
+                const msgElement = document.createElement('div');
+                msgElement.className = `msg-bubble msg-received`;
+                const now = new Date();
+                const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                msgElement.innerHTML = `${replyText}<span class="msg-time">${time}</span>`;
+                
+                chatContainer.appendChild(msgElement);
+                chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+            }, 1500);
+        }
+
+        // Initialize Icons
+        lucide.createIcons();
+    </script>
+</body>
+</html>

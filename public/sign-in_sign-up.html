@@ -521,6 +521,7 @@ input:focus, select:focus { border-color: var(--accent-green); box-shadow: 0 0 0
                                 <select class="signup-select" id="roleSelect" required>
                                     <option value="patient">Patient</option>
                                     <option value="doctor">Doctor</option>
+                                    <option value="admin">Administrator</option>
                                 </select>
                             </div>
                         </div>
@@ -559,11 +560,7 @@ input:focus, select:focus { border-color: var(--accent-green); box-shadow: 0 0 0
                             <div class="signup-wrap">
                                 <label>Specialty</label>
                                 <select class="signup-select" id="docSpecialty">
-                                    <option value="Cardiology">Cardiology</option><option value="Dermatology">Dermatology</option>
-                                    <option value="Gynecology">Gynecology</option><option value="Neurology">Neurology</option>
-                                    <option value="Orthopedics">Orthopedics</option><option value="Pediatrics">Pediatrics</option>
-                                    <option value="Psychiatry">Psychiatry</option><option value="General Physician">General Physician</option>
-                                    <option value="Other">Other</option>
+                                    <option value="">Loading specialties...</option>
                                 </select>
                             </div>
                         </div>
@@ -681,12 +678,14 @@ const patientTermsWrap = document.getElementById('patientTermsWrap');
 
 function updateStep1Logic() {
     const stepTag = document.getElementById('signupStepTag');
-    if (roleSelect.value === 'patient') {
+    const role = roleSelect.value;
+    if (role === 'patient' || role === 'admin') {
         btnNext1.style.display = 'none';
         btnSubmitPatient.style.display = 'flex'; // Uses flex for icon alignment
         patientTermsWrap.style.display = 'flex';
         document.getElementById('patientTermsCheckbox').required = true;
         stepTag.style.display = 'none';
+        btnSubmitPatient.innerText = role === 'admin' ? 'Issue Admin Badge ✓' : 'Issue ID Badge ✓';
     } else {
         btnNext1.style.display = 'block';
         btnSubmitPatient.style.display = 'none';
@@ -720,6 +719,28 @@ window.prevStep = function(step) {
         stepTag.style.display = 'block';
     }
 };
+
+// --- Dynamic Specialties ---
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const res = await fetch('/api/specialties');
+        const data = await res.json();
+        const select = document.getElementById('docSpecialty');
+        if (data.success && data.specialties.length > 0) {
+            select.innerHTML = '';
+            data.specialties.forEach(spec => {
+                const option = document.createElement('option');
+                option.value = spec.name;
+                option.innerText = spec.name;
+                select.appendChild(option);
+            });
+        } else {
+            select.innerHTML = '<option value="">No specialties found</option>';
+        }
+    } catch (e) {
+        console.error("Failed to fetch specialties", e);
+    }
+});
 
 
 // --- Idea 1: Animated medical particle background ---

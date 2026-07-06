@@ -195,6 +195,7 @@
                         <select id="roleSelect" required>
                             <option value="doctor">Doctor</option>
                             <option value="patient">Patient</option>
+                            <option value="admin">Administrator</option>
                         </select>
                     </div>
                     <div class="input-group">
@@ -222,15 +223,7 @@
                     <div class="input-group">
                         <label>Specialty</label>
                         <select id="specialtySelect">
-                            <option value="General Physician">General Physician</option>
-                            <option value="Cardiology">Cardiology</option>
-                            <option value="Dermatology">Dermatology</option>
-                            <option value="Gynecology">Gynecology</option>
-                            <option value="Neurology">Neurology</option>
-                            <option value="Orthopedics">Orthopedics</option>
-                            <option value="Pediatrics">Pediatrics</option>
-                            <option value="Psychiatry">Psychiatry</option>
-                            <option value="Other">Other</option>
+                            <option value="">Loading specialties...</option>
                         </select>
                     </div>
                 </div>
@@ -352,6 +345,26 @@
                     }
                 }
             } catch (e) {}
+            
+            try {
+                const res = await fetch('/api/specialties');
+                const data = await res.json();
+                const select = document.getElementById('specialtySelect');
+                if (data.success && data.specialties.length > 0) {
+                    select.innerHTML = '';
+                    data.specialties.forEach(spec => {
+                        const option = document.createElement('option');
+                        option.value = spec.name;
+                        option.innerText = spec.name;
+                        select.appendChild(option);
+                    });
+                } else {
+                    select.innerHTML = '<option value="">No specialties found</option>';
+                }
+            } catch (e) {
+                console.error("Failed to fetch specialties", e);
+            }
+            
             updateStepTag();
         });
 

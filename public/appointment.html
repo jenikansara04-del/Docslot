@@ -139,8 +139,27 @@
             box-shadow: 8px 8px 16px var(--neo-shadow-dark), -8px -8px 16px var(--neo-shadow-light);
         }
         .btn-close:hover { transform: translateY(-2px); color: var(--accent-green); }
-        .btn-close:active { box-shadow: inset 4px 4px 8px var(--neo-shadow-dark), inset -4px -4px 8px var(--neo-shadow-light); transform: scale(0.98); }
+        .btn-close:active { box-shadow: inset 4px 4px 8px var(--neo-shadow-dark), inset -4px -4px 12px var(--neo-shadow-light); transform: scale(0.98); }
+
+        /* --- SLOT SELECTOR STYLES --- */
+        .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; margin-top: 10px; }
+        .slot-chip { 
+            padding: 14px 10px; border-radius: 18px; background: #F8FAFC; border: 2px solid var(--border); 
+            cursor: pointer; transition: 0.3s; font-size: 13px; font-weight: 700; text-align: center; color: var(--text-main); 
+        }
+        .slot-chip:hover:not(.booked) { border-color: var(--brand-blue); transform: translateY(-2px); background: #FFFFFF; }
+        .slot-chip.selected { background: var(--brand-blue); color: white; border-color: var(--brand-blue); box-shadow: 0 8px 16px rgba(22,103,194,0.2); }
+        .slot-chip.booked { opacity: 0.4; cursor: not-allowed; background: #E2E8F0; border-style: dashed; }
+        .slot-loading { padding: 40px; text-align: center; color: var(--text-muted); font-size: 14px; font-weight: 600; }
+
+        /* Family Selection Styles */
+        .fam-chip { 
+            padding: 10px 18px; border-radius: 14px; background: #F8FAFC; border: 2px solid var(--border); 
+            cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text-muted); white-space: nowrap;
+        }
+        .fam-chip.active { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <script src="/theme.js"></script>
@@ -183,7 +202,7 @@
             <a href="medicalvault.html" class="nav-item">
                 <i data-lucide="folder-heart" class="lucide-icon"></i> Medical Vault
             </a>
-            <a href="#" class="nav-item">
+            <a href="messages.html" class="nav-item">
                 <i data-lucide="message-square" class="lucide-icon"></i> Messages
             </a>
             <a href="profile.html" class="nav-item">
@@ -208,12 +227,8 @@
                 <div class="section-title">
                     <i data-lucide="stethoscope" class="lucide-icon"></i> Select Specialist <span style="color: #E53E3E; margin-left: 5px;">*</span>
                 </div>
-                <div class="category-scroll">
-                    <div class="cat-chip active" onclick="updateDept('Cardiology', 'cardio', this)">Cardiology</div>
-                    <div class="cat-chip" onclick="updateDept('Gynecology', 'gynac', this)">Gynecology</div>
-                    <div class="cat-chip" onclick="updateDept('Dermatology', 'skin', this)">Dermatology</div>
-                    <div class="cat-chip" onclick="updateDept('Pediatrics', 'pedia', this)">Pediatrics</div>
-                    <div class="cat-chip" onclick="updateDept('Neurology', 'neuro', this)">Neurology</div>
+                <div class="category-scroll" id="specialtyChips">
+                    <!-- Dynamic specialties will be loaded here -->
                 </div>
 
                 <div id="doctorsContainer">
@@ -223,12 +238,21 @@
 
             <div class="section-box">
                 <div class="section-title"><i data-lucide="user" class="lucide-icon"></i> Patient Information</div>
+                
+                <div class="family-selector-wrapper" id="familySelectorRow" style="display:none; margin-bottom: 20px;">
+                    <label style="font-size: 11px; font-weight: 800; color: var(--brand-blue); text-transform: uppercase; margin-bottom: 10px; display: block;">Book for Family?</label>
+                    <div id="familyChips" style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px;">
+                        <div class="fam-chip active" onclick="selectFamilyMember('me', this)">Me</div>
+                        <!-- Family members will be injected here -->
+                    </div>
+                </div>
+
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
-                    <div class="form-group"><label>Name</label><input type="text" oninput="this.value = this.value.toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase()); updateField('sum-name', this.value)"></div>
-                    <div class="form-group"><label>Age</label><input type="text" maxlength="3" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateField('sum-age', this.value)"></div>
+                    <div class="form-group"><label>Name</label><input type="text" id="inp-name" oninput="this.value = this.value.toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase()); updateField('sum-name', this.value)"></div>
+                    <div class="form-group"><label>Age</label><input type="text" id="inp-age" maxlength="3" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateField('sum-age', this.value)"></div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr; gap: 15px;">
-                    <div class="form-group"><label>Phone Number</label><input type="tel" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateField('sum-phone', this.value)" placeholder="Enter 10-digit mobile number"></div>
+                    <div class="form-group"><label>Phone Number</label><input type="tel" id="inp-phone" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateField('sum-phone', this.value)" placeholder="Enter 10-digit mobile number"></div>
                 </div>
             </div>
 
@@ -246,6 +270,13 @@
                     <!-- Calendar content will be generated by JS -->
                 </div>
             </div>
+
+            <div class="section-box" id="slot-section" style="display: none;">
+                <div class="section-title"><i data-lucide="clock" class="lucide-icon"></i> Available Time Slots</div>
+                <div id="slot-container" class="slot-grid">
+                    <p class="slot-loading">Select a date to see available slots...</p>
+                </div>
+            </div>
         </div>
 
         <aside class="booking-summary">
@@ -253,7 +284,7 @@
                 <div class="summary-top">
                     <div>
                         <span class="summary-pill">Booking Summary</span>
-                        <p class="summary-note">Your 15-minute time slot will be **automatically assigned** based on the doctor's next availability.</p>
+                        <p class="summary-note">Select your preferred 15-minute time slot for the consultation.</p>
                     </div>
                     <span class="summary-status">Ready to Book</span>
                 </div>
@@ -270,6 +301,7 @@
                     <div class="summary-item"><span>Department</span><strong id="sum-dept">Cardiology</strong></div>
                     <div class="summary-item"><span>Doctor</span><strong id="sum-doc">Select Doctor</strong></div>
                     <div class="summary-item"><span>Date</span><strong id="sum-date">Select a date</strong></div>
+                    <div class="summary-item"><span>Time Slot</span><strong id="sum-time">Select a slot</strong></div>
                     <div class="summary-item"><span>Purpose</span><strong id="sum-purpose">Check-up</strong></div>
                 </div>
 
@@ -279,8 +311,35 @@
     </main>
 
     <script>
+        let supabaseClient;
         document.addEventListener('DOMContentLoaded', async () => {
-            const sessionData = localStorage.getItem('docslot_session');
+            // Initialize Supabase Client
+            try {
+                const configRes = await fetch('/api/config');
+                const config = await configRes.json();
+                supabaseClient = supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+                
+                // Initialize Realtime Listener
+                const channel = supabaseClient
+                    .channel('appointment_slots')
+                    .on('postgres_changes', { 
+                        event: '*', 
+                        schema: 'public', 
+                        table: 'appointments' 
+                    }, () => {
+                        console.log('[Realtime] Appointments updated, refreshing slots...');
+                        fetchAvailableSlots();
+                    })
+                    .subscribe();
+                // Fallback: Poll every 30 seconds if Realtime is restricted
+                setInterval(() => {
+                    console.log('[Poll] Checking for slot updates...');
+                    fetchAvailableSlots();
+                }, 30000);
+            } catch (err) {
+                console.error("Failed to initialize real-time updates:", err);
+            }
+             const sessionData = localStorage.getItem('docslot_session');
             const session = sessionData ? JSON.parse(sessionData) : null;
             if (session && session.user) {
                 const user = session.user;
@@ -296,9 +355,110 @@
                 document.getElementById('userNameSidebar').innerText = "Guest User";
             }
             
+            await fetchAndRenderSpecialties();
             await fetchAndRenderDoctors();
+            await setupFamilySelection();
             if (typeof lucide !== 'undefined') lucide.createIcons();
         });
+
+        // ── Family Selection Logic ──
+        let userFamily = [];
+        let selectedFamilyId = null;
+        let selectedFamilyRelationship = null;
+
+        async function setupFamilySelection() {
+            const sessionData = localStorage.getItem('docslot_session');
+            if (!sessionData) return;
+            const session = JSON.parse(sessionData);
+            const profile = JSON.parse(localStorage.getItem('docslot_profile') || '{}');
+
+            // Auto-fill 'Me' by default
+            document.getElementById('inp-name').value = profile.full_name || '';
+            document.getElementById('inp-phone').value = profile.phone_number || '';
+            updateField('sum-name', profile.full_name || '');
+            updateField('sum-phone', profile.phone_number || '');
+            
+            if (profile.dob) {
+                const birthDate = new Date(profile.dob);
+                if (!isNaN(birthDate)) {
+                    const age = new Date().getFullYear() - birthDate.getFullYear();
+                    document.getElementById('inp-age').value = age;
+                    updateField('sum-age', age);
+                }
+            }
+
+            try {
+                const res = await fetch(`/api/family-members/${session.user.id}`);
+                const result = await res.json();
+                if (result.success && result.data.length > 0) {
+                    userFamily = result.data;
+                    document.getElementById('familySelectorRow').style.display = 'block';
+                    const container = document.getElementById('familyChips');
+                    userFamily.forEach(member => {
+                        const chip = document.createElement('div');
+                        chip.className = 'fam-chip';
+                        chip.innerText = member.full_name;
+                        chip.onclick = () => selectFamilyMember(member, chip);
+                        container.appendChild(chip);
+                    });
+                }
+            } catch (err) { console.error("Family fetch failed", err); }
+        }
+
+        function selectFamilyMember(member, chip) {
+            document.querySelectorAll('.fam-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+
+            const nameInp = document.getElementById('inp-name');
+            const ageInp = document.getElementById('inp-age');
+            const phoneInp = document.getElementById('inp-phone');
+
+            if (member === 'me') {
+                selectedFamilyId = null;
+                selectedFamilyRelationship = null;
+                const profile = JSON.parse(localStorage.getItem('docslot_profile') || '{}');
+                nameInp.value = profile.full_name || '';
+                phoneInp.value = profile.phone_number || '';
+                const age = profile.dob ? (new Date().getFullYear() - new Date(profile.dob).getFullYear()) : '';
+                ageInp.value = age;
+            } else {
+                selectedFamilyId = member.id;
+                selectedFamilyRelationship = member.relationship;
+                nameInp.value = member.full_name;
+                ageInp.value = member.age;
+                // Phone usually stays the same (primary account) or they can change it
+            }
+
+            updateField('sum-name', nameInp.value);
+            updateField('sum-age', ageInp.value);
+            updateField('sum-phone', phoneInp.value);
+        }
+
+        let activeSpecialties = [];
+
+        async function fetchAndRenderSpecialties() {
+            try {
+                const res = await fetch('/api/specialties');
+                const data = await res.json();
+                const chipsContainer = document.getElementById('specialtyChips');
+                chipsContainer.innerHTML = '';
+                
+                if (data.success && data.specialties.length > 0) {
+                    activeSpecialties = data.specialties;
+                    activeSpecialties.forEach((spec, index) => {
+                        const specId = 'spec-' + index;
+                        const chip = document.createElement('div');
+                        chip.className = `cat-chip ${index === 0 ? 'active' : ''}`;
+                        chip.innerText = spec.name;
+                        chip.onclick = function() { updateDept(spec.name, specId, this); };
+                        chipsContainer.appendChild(chip);
+                    });
+                } else {
+                    activeSpecialties = [{name: 'General Physician'}];
+                    chipsContainer.innerHTML = `<div class="cat-chip active" onclick="updateDept('General Physician', 'spec-0', this)">General Physician</div>`;
+                }
+            } catch (err) { console.error("Error fetching specialties:", err); }
+        }
 
         async function fetchAndRenderDoctors() {
             try {
@@ -328,52 +488,30 @@
             const container = document.getElementById('doctorsContainer');
             container.innerHTML = '';
             
-            const specIdMap = {
-                'cardiology': 'cardio',
-                'cardiologist': 'cardio',
-                'gynecology': 'gynac',
-                'gynecologist': 'gynac',
-                'dermatology': 'skin',
-                'dermatologist': 'skin',
-                'pediatrics': 'pedia',
-                'pediatrician': 'pedia',
-                'neurology': 'neuro',
-                'neurologist': 'neuro',
-                'orthopedics': 'ortho',
-                'orthopedic surgeon': 'ortho',
-                'orthopedist': 'ortho',
-                'psychiatry': 'psych',
-                'psychiatrist': 'psych',
-                'general physician': 'general',
-                'general': 'general'
-            };
-            
-            const docsBySpec = {};
-            for (const doc of doctors) {
-                const specRaw = (doc.specialty || '').toLowerCase().trim();
-                const matchId = specIdMap[specRaw] || 'general';
-                if (!docsBySpec[matchId]) docsBySpec[matchId] = [];
-                docsBySpec[matchId].push(doc);
-            }
-            
             let isFirst = true;
-            for (const id of Object.values(specIdMap)) {
-                const groupDocs = docsBySpec[id] || [];
+            
+            activeSpecialties.forEach((spec, index) => {
+                const specId = 'spec-' + index;
                 const grid = document.createElement('div');
-                grid.id = id;
+                grid.id = specId;
                 grid.className = `doctor-grid ${isFirst ? 'active' : ''}`;
+                
+                const groupDocs = doctors.filter(doc => {
+                    const docSpec = (doc.specialty || '').toLowerCase().trim();
+                    const specName = spec.name.toLowerCase().trim();
+                    return docSpec === specName || docSpec.includes(specName) || specName.includes(docSpec);
+                });
                 
                 if (groupDocs.length === 0) {
                     grid.innerHTML = '<p style="color:var(--text-muted); grid-column: span 2;">No doctors currently available in this specialty.</p>';
                 } else {
-                    groupDocs.forEach((doc, index) => {
-                        const isSelected = isFirst && index === 0;
+                    groupDocs.forEach((doc, docIndex) => {
+                        const isSelected = isFirst && docIndex === 0;
                         const card = document.createElement('div');
                         card.className = `doctor-card ${isSelected ? 'selected' : ''}`;
                         card.onclick = function() { updateDoc(doc.full_name, this); };
                         
                         const nameParts = doc.full_name.split(' ').map(n=>n[0]).join('').substring(0, 2).toUpperCase() || 'DR';
-                        
                         const ratingId = `rating-${doc.full_name.replace(/\s+/g, '-')}`;
                         card.innerHTML = `
                             <img src="https://ui-avatars.com/api/?name=${nameParts}&background=1667C2&color=fff" class="doc-avatar">
@@ -390,7 +528,6 @@
                         `;
                         grid.appendChild(card);
                         fetchDoctorRating(doc.full_name, ratingId);
-                        lucide.createIcons(); // Initialize newly injected icons
                         
                         if (isSelected) {
                             document.getElementById('sum-doc').innerText = doc.full_name;
@@ -400,9 +537,10 @@
                 
                 container.appendChild(grid);
                 isFirst = false;
-            }
+            });
             
-            const activeChipText = document.querySelector('.cat-chip.active')?.innerText || 'Cardiology';
+            if (window.lucide) lucide.createIcons();
+            const activeChipText = document.querySelector('.cat-chip.active')?.innerText || (activeSpecialties[0] ? activeSpecialties[0].name : 'Specialty');
             document.getElementById('sum-dept').innerText = activeChipText;
         }
 
@@ -437,8 +575,12 @@
             document.querySelectorAll('.doctor-card').forEach(c => c.classList.remove('selected'));
             card.classList.add('selected');
             document.getElementById('sum-doc').innerText = name;
+            
+            // Re-fetch slots if a date was already selected
+            if (document.getElementById('sum-date').innerText !== "Select a date") {
+                fetchAvailableSlots();
+            }
         }
-
         function updateDate(date, cell, year) {
             document.querySelectorAll('.date-cell').forEach(d => d.classList.remove('selected'));
             cell.classList.add('selected');
@@ -446,7 +588,121 @@
             const formattedDate = date + `, ${displayYear}`;
             document.getElementById('sum-date').innerText = formattedDate;
             filterDoctorsByDate(formattedDate);
+            
+            // Show slot section and fetch slots
+            const slotSection = document.getElementById('slot-section');
+            slotSection.style.display = 'block';
+            fetchAvailableSlots();
         }
+
+        async function fetchAvailableSlots() {
+            const doctorName = document.getElementById('sum-doc').innerText;
+            const date = document.getElementById('sum-date').innerText;
+            const container = document.getElementById('slot-container');
+
+            if (doctorName === "Select Doctor" || doctorName === "Select another doctor" || date === "Select a date") {
+                return;
+            }
+
+            container.innerHTML = '<p class="slot-loading">Fetching available slots...</p>';
+            // Preserve sum-time if it's already set to a specific slot
+            const currentSelected = document.getElementById('sum-time').innerText;
+            if (!currentSelected || currentSelected === "Select a slot") {
+                document.getElementById('sum-time').innerText = "Select a slot";
+            }
+
+            try {
+                const res = await fetch(`/api/doctor/available-slots?doctor_name=${encodeURIComponent(doctorName)}&date=${encodeURIComponent(date)}`);
+                const result = await res.json();
+
+                if (result.success) {
+                    renderSlots(result.slots);
+                } else {
+                    container.innerHTML = `<p class="slot-loading" style="color: #E53E3E;">${result.error || "Failed to load slots."}</p>`;
+                }
+            } catch (err) {
+                container.innerHTML = '<p class="slot-loading" style="color: #E53E3E;">Connection error. Please try again.</p>';
+            }
+        }
+
+        function renderSlots(slots) {
+            const container = document.getElementById('slot-container');
+            container.innerHTML = '';
+
+            if (slots.length === 0) {
+                container.innerHTML = '<p class="slot-loading">No slots available for this shift.</p>';
+                return;
+            }
+
+            const currentSelected = document.getElementById('sum-time').innerText;
+
+            slots.forEach(slot => {
+                const chip = document.createElement('div');
+                const isSelected = slot.time === currentSelected;
+                
+                chip.className = `slot-chip ${slot.available ? '' : 'booked'} ${isSelected ? 'selected' : ''}`;
+                chip.innerText = slot.time;
+                
+                if (slot.available) {
+                    chip.onclick = () => selectSlot(slot.time, chip);
+                } else {
+                    chip.title = "This slot is already booked";
+                }
+                
+                container.appendChild(chip);
+            });
+        }
+
+        function selectSlot(time, chip) {
+            const doctorName = document.getElementById('sum-doc').innerText;
+            const date = document.getElementById('sum-date').innerText;
+            const sessionData = localStorage.getItem('docslot_session');
+            
+            if (!sessionData) {
+                showErrorPopup("Please sign in to book a slot");
+                return;
+            }
+            
+            const userId = JSON.parse(sessionData).user.id;
+            
+            // NEW: If already selected, do nothing (avoids redundant locking calls)
+            if (document.getElementById('sum-time').innerText === time && chip.classList.contains('selected')) {
+                return;
+            }
+
+            document.querySelectorAll('.slot-chip').forEach(c => c.classList.remove('selected'));
+            chip.classList.add('selected');
+            document.getElementById('sum-time').innerText = time;
+            
+            // Lock the slot on server
+            fetch('/api/slots/lock', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    doctor_name: doctorName,
+                    appointment_date: date,
+                    appointment_time: time,
+                    patient_id: userId
+                })
+            }).then(res => res.json())
+              .then(res => {
+                  if (!res.success) {
+                      showErrorPopup(res.error || "Failed to lock slot. It might have been taken.");
+                      fetchAvailableSlots();
+                  }
+              });
+        }
+
+        // Unlock slot on page exit
+        window.addEventListener('beforeunload', () => {
+            const sessionData = localStorage.getItem('docslot_session');
+            if (sessionData) {
+                const userId = JSON.parse(sessionData).user.id;
+                // Use sendBeacon for reliable delivery during unload
+                const blob = new Blob([JSON.stringify({ patient_id: userId })], { type: 'application/json' });
+                navigator.sendBeacon('/api/slots/unlock', blob);
+            }
+        });
 
         function generateCalendar() {
             const today = new Date();
@@ -587,6 +843,7 @@
             const patient_phone = document.getElementById('sum-phone').innerText;
             const department = document.getElementById('sum-dept').innerText;
             const appointment_date = document.getElementById('sum-date').innerText;
+            const appointment_time = document.getElementById('sum-time').innerText;
             const purpose = document.getElementById('sum-purpose').innerText;
             
             if (patient_name === "Not Provided" || !patient_phone || patient_phone === "-") {
@@ -594,8 +851,16 @@
                 return;
             }
 
+            if (appointment_time === "Select a slot") {
+                showErrorPopup("Please select a specific time slot for your appointment.");
+                return;
+            }
+
             const payload = {
-                patient_id, patient_name, patient_age, patient_phone, department, doctor_name, appointment_date, purpose
+                patient_id, 
+                family_member_id: selectedFamilyId,
+                family_relationship: selectedFamilyRelationship,
+                patient_name, patient_age, patient_phone, department, doctor_name, appointment_date, appointment_time, purpose
             };
             
             const btn = document.querySelector('.btn-confirm');

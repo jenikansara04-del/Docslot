@@ -49,14 +49,57 @@
         .avatar { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
 
         .main-content { padding: 40px 50px; }
-        header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; margin-bottom: 30px; gap: 20px; }
-        .dashboard-head h1 { font-family: 'Playfair Display', serif; font-size: 36px; margin-bottom: 8px; color: var(--brand-blue); }
-        .dashboard-head p { color: var(--text-muted); font-size: 15px; line-height: 1.8; }
         
-        .search-bar { display: flex; gap: 10px; flex: 1; max-width: 400px; }
-        .search-input { flex: 1; padding: 12px 18px; border-radius: 14px; border: 1px solid var(--border); outline: none; font-family: inherit; font-size: 14px; }
-        .btn-primary { padding: 14px 22px; border: none; border-radius: 14px; background: var(--brand-blue); color: white; cursor: pointer; font-weight: 700; transition: 0.2s; }
-        .btn-primary:hover { background: #0f3f7f; }
+        /* Premium Header Styling */
+        header.premium-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; 
+            margin-bottom: 40px; gap: 20px; padding: 30px; 
+            background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(20px); 
+            border-radius: 24px; border: 1px solid rgba(255,255,255,0.8);
+            box-shadow: 0 20px 40px rgba(22, 103, 194, 0.08);
+            position: relative; z-index: 10;
+        }
+        .header-bg-layer {
+            position: absolute; inset: 0; border-radius: 24px; overflow: hidden; pointer-events: none; z-index: 0;
+        }
+        .header-bg-layer::before {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at center, rgba(22, 103, 194, 0.05) 0%, transparent 70%);
+            animation: pulse-bg 15s infinite alternate linear;
+        }
+        @keyframes pulse-bg { 0% { transform: scale(1) translate(0, 0); } 100% { transform: scale(1.1) translate(20px, 20px); } }
+
+        .dashboard-head { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; }
+        .dashboard-head h1 { 
+            font-family: 'Playfair Display', serif; font-size: 38px; margin-bottom: 6px; 
+            background: var(--brand-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .dashboard-head h1 .lucide-icon { color: var(--brand-blue); width: 32px; height: 32px; stroke-width: 2.5px; animation: wave 2s infinite cubic-bezier(0.36, 0, 0.66, -0.56); transform-origin: bottom center; }
+        @keyframes wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(15deg); } 75% { transform: rotate(-10deg); } }
+        .dashboard-head p { color: var(--text-muted); font-size: 15px; font-weight: 500; }
+        
+        .header-actions { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; flex-wrap: wrap; }
+        .search-bar { display: flex; position: relative; width: 300px; transition: 0.3s; }
+        .search-input { 
+            width: 100%; padding: 14px 20px 14px 44px; border-radius: 16px; 
+            border: 2px solid transparent; background: rgba(255,255,255,0.9); 
+            font-family: inherit; font-size: 14px; color: var(--text-main); font-weight: 500;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02), 0 4px 12px rgba(22, 103, 194, 0.05);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .search-input:focus { outline: none; border-color: rgba(22,103,194,0.3); background: #fff; box-shadow: 0 8px 24px rgba(22, 103, 194, 0.12); width: 340px; }
+        .search-bar .search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 18px; height: 18px; pointer-events: none; transition: 0.3s; }
+        .search-input:focus + .search-icon { color: var(--brand-blue); }
+
+        .btn-primary { 
+            padding: 14px 24px; border: none; border-radius: 16px; 
+            background: var(--brand-gradient); color: white; cursor: pointer; 
+            font-weight: 700; display: flex; align-items: center; gap: 10px;
+            box-shadow: 0 8px 20px rgba(22, 103, 194, 0.3); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+        .btn-primary:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 12px 25px rgba(22, 103, 194, 0.4); }
+        .btn-primary:active { transform: translateY(0) scale(0.98); }
 
         /* Custom Calendar Styling */
         .calendar-wrapper { position: relative; }
@@ -208,15 +251,22 @@
     </aside>
 
     <main class="main-content">
-        <header>
+        <header class="premium-header animate-up">
+            <div class="header-bg-layer"></div>
             <div class="dashboard-head">
-                <h1 id="welcomeHeader">Hello, Doctor</h1>
-                <p>Welcome back! You have a productive day ahead with your patients.</p>
+                <h1 id="welcomeHeader">Hello, Doctor <i data-lucide="hand" class="lucide-icon"></i></h1>
+                <p>Welcome back! Let's make today productive and impactful.</p>
             </div>
-            <div class="search-bar">
-                <input type="text" placeholder="Search appointments..." class="search-input" id="dashboardSearch" oninput="handleSearch()">
+            
+            <div class="header-actions">
+                <div class="search-bar">
+                    <input type="text" placeholder="Search patients or appointments..." class="search-input" id="dashboardSearch" oninput="handleSearch()">
+                    <i data-lucide="search" class="search-icon"></i>
+                </div>
+                
                 <div class="calendar-wrapper">
-                    <button class="calendar-toggle" id="calendarToggle">
+                    <button class="calendar-toggle" id="calendarToggle" style="border-radius:16px; padding:14px 20px; box-shadow:0 4px 12px rgba(0,0,0,0.05); transition:all 0.3s;">
+                        <i data-lucide="calendar" style="width:16px; height:16px; color:var(--brand-blue);"></i>
                         <span id="selectedDateDisplay">Select Date</span>
                     </button>
                     <div class="calendar-dropdown" id="calendarDropdown">
@@ -232,8 +282,11 @@
                         <div class="calendar-grid" id="calendarDays"></div>
                     </div>
                 </div>
+                
+                <button class="btn-primary">
+                    <i data-lucide="file-plus-2" style="width:18px;height:18px;"></i> Quick Note
+                </button>
             </div>
-            <button class="btn-primary">Add Note</button>
         </header>
 
         <div class="metric-grid">
@@ -292,7 +345,7 @@
                     <i data-lucide="settings" class="lucide-icon" style="color:var(--brand-blue);"></i>
                     <div>
                         <h2 style="font-size:18px; color:var(--brand-blue);">Clinic Control Center</h2>
-                        <p style="font-size: 12px; color: var(--text-muted);">Configure your daily shift and premium scheduling logic.</p>
+                        <p style="font-size: 12px; color: var(--text-muted);">Configure your shift hours. These settings will <strong>persist automatically</strong> every day.</p>
                     </div>
                 </div>
             </div>
@@ -306,8 +359,8 @@
                     <div id="endTimePicker"></div>
                 </div>
                 <div id="schedulerButtonContainer" style="display:flex; gap:12px;">
-                    <button id="btnUpdateSchedule" class="dash-btn dash-btn-primary" style="padding:16px 30px; box-shadow: 0 10px 20px var(--brand-blue-glow);" onclick="prepareSchedule()">Update Schedular</button>
-                    <button id="btnResetSchedule" class="dash-btn" style="padding:16px 30px; background:rgba(22,103,194,0.05); color:var(--brand-blue); border:2px solid var(--brand-blue); display:none;" onclick="openResetModal()"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Reset Timing</button>
+                    <button id="btnUpdateSchedule" class="dash-btn dash-btn-primary" style="padding:16px 30px; box-shadow: 0 10px 20px var(--brand-blue-glow);" onclick="prepareSchedule()">Update Working Hours</button>
+                    <button id="btnResetSchedule" class="dash-btn" style="padding:16px 30px; background:rgba(22,103,194,0.05); color:var(--brand-blue); border:2px solid var(--brand-blue); display:none;" onclick="openResetModal()"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Edit Hours</button>
                 </div>
                 <div style="width: 1px; height: 50px; background: var(--border); margin: 0 10px;"></div>
                 <button class="dash-btn" style="background:#ef4444; color:white; border:none; margin-left:auto; box-shadow:0 8px 24px rgba(239,68,68,0.25); transition: 0.3s;" onclick="openEmergencyModal()">
@@ -566,7 +619,7 @@
             const session = JSON.parse(localStorage.getItem('docslot_session') || '{}');
             const drName = profile.full_name || session?.user?.email?.split('@')[0] || 'Doctor';
             
-            document.getElementById('welcomeHeader').innerText = `Hello, Dr. ${drName}`;
+            document.getElementById('welcomeHeader').innerHTML = `Hello, Dr. ${drName} <i data-lucide="hand" class="lucide-icon"></i>`;
             document.getElementById('userNameSidebar').innerText = `Dr. ${drName}`;
             document.getElementById('userAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(drName)}&background=1667C2&color=fff`;
 
@@ -578,6 +631,8 @@
             loadSchedule();
             loadWorkingHours();
             loadAnalytics();
+            
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         });
 
         async function loadAnalytics() {
@@ -678,10 +733,10 @@
                 btnReset.style.display = 'block';
             } else {
                 btnUpdate.style.display = 'none';
-                btnReset.style.display = 'none';
                 // Highlight that it's finalized
                 const container = document.getElementById('schedulerButtonContainer');
-                container.innerHTML = '<p style="color:var(--brand-blue); font-weight:700; font-size:13px;">✅ Schedule Finalized for Today</p>';
+                container.innerHTML = '<p style="color:var(--brand-blue); font-weight:700; font-size:13px; display:flex; align-items:center; gap:8px;"><i data-lucide="check-circle" style="width:16px;height:16px;"></i> Active Hours Set for Today</p>';
+                if (typeof lucide !== 'undefined') lucide.createIcons();
             }
         }
 
@@ -820,9 +875,14 @@
                 item.className = 'schedule-item';
                 if (isCancelled) item.style.opacity = '0.5';
 
+                const familyTag = apt.family_member_id ? `<span style="font-size:10px; background:rgba(22,103,194,0.1); color:var(--brand-blue); padding:2px 6px; border-radius:4px; margin-left:8px;">Family: ${apt.family_relationship || 'Member'}</span>` : '';
+
                 item.innerHTML = `
                     <div class="schedule-info">
-                        <span class="schedule-title"><span class="u-name" onclick="openRec('${apt.patient_id}', '${apt.patient_name}')">${apt.patient_name}</span></span>
+                        <span class="schedule-title">
+                            <span class="u-name" onclick="openRec('${apt.patient_id}', '${apt.patient_name}', '${apt.family_member_id || ''}')">${apt.patient_name}</span>
+                            ${familyTag}
+                        </span>
                         <span class="schedule-meta">${apt.purpose || 'Checkup'} &bull; ${apt.appointment_time || 'Slot ' + (idx+1)}</span>
                     </div>
                     <div style="display:flex; gap:10px; align-items:center;">
@@ -846,7 +906,7 @@
                     const qItem = document.createElement('div');
                     qItem.className = 'queue-item';
                     const qStatus = apt.status === 'In Progress' ? '<span style="color:var(--brand-blue)">Consulting</span>' : 'Waiting';
-                    qItem.innerHTML = `<span style="font-weight:600;"><span class="u-name" onclick="openRec('${apt.patient_id}', '${apt.patient_name}')">${apt.patient_name}</span></span><span style="color:var(--text-muted); font-size:12px;">${qStatus}</span>`;
+                    qItem.innerHTML = `<span style="font-weight:600;"><span class="u-name" onclick="openRec('${apt.patient_id}', '${apt.patient_name}', '${apt.family_member_id || ''}')">${apt.patient_name}</span></span><span style="color:var(--text-muted); font-size:12px;">${qStatus}</span>`;
                     queue.appendChild(qItem);
                 }
             });
@@ -1119,14 +1179,17 @@
         }
 
         // --- RECORDS LOGIC ---
-        async function openRec(pId, pName) {
+        async function openRec(pId, pName, familyMemberId = '') {
             if (!pId) { showToast('Patient ID missing', true); return; }
             document.getElementById('recPatientLabel').innerText = `History for: ${pName}`;
             document.getElementById('recList').innerHTML = '<p style="text-align:center; padding:40px;">Fetching records...</p>';
             document.getElementById('recOverlay').classList.add('open');
             
             try {
-                const res = await fetch(`/api/medical-records/${pId}`);
+                let url = `/api/medical-records/${pId}`;
+                if (familyMemberId) url += `?family_member_id=${familyMemberId}`;
+                
+                const res = await fetch(url);
                 const result = await res.json();
                 if (result.success) {
                     renderRecList(result.data);
